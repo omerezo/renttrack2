@@ -15,7 +15,7 @@ import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 
 export default function Distributions() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { data: shareholders } = useShareholders();
   const { data: distributions } = useDistributions();
   const { data: stats } = useDashboardStats();
@@ -26,11 +26,16 @@ export default function Distributions() {
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [manualAmount, setManualAmount] = useState<string>("");
   const [showCalculator, setShowCalculator] = useState(false);
+  
+  const [reportMonth, setReportMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
+  const [reportYear, setReportYear] = useState<string>(new Date().getFullYear().toString());
 
   const months = [
     'January','February','March','April','May','June',
     'July','August','September','October','November','December'
   ];
+  
+  const years = Array.from({ length: 5 }, (_, i) => (new Date().getFullYear() - 2 + i).toString());
 
   const totalToDistribute = manualAmount ? Number(manualAmount) : (stats?.totalCollectedThisMonth || 0);
 
@@ -78,17 +83,12 @@ export default function Distributions() {
     });
   };
 
-  const { i18n: i18nInstance } = useTranslation();
-
   const handlePrintCalculated = () => {
-    const printContent = document.getElementById('calculation-results');
-    if (!printContent) return;
-    
+    const isArabic = i18n.language === 'ar';
+    const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
+
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
-
-    const isArabic = i18nInstance.language === 'ar';
-    const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
 
     printWindow.document.write(`
       <html>
@@ -125,8 +125,19 @@ export default function Distributions() {
     printWindow.print();
   };
 
+  const handlePrintMonthlyReport = () => {
+    if (!distributions || distributions.length === 0) return;
+    
+    const dist = distributions.find(d => d.month === reportMonth && d.year.toString() === reportYear);
+    if (!dist) {
+      toast({ title: t("error"), description: t("no_records"), variant: "destructive" });
+      return;
+    }
+    handlePrintHistory(dist);
+  };
+
   const handlePrintHistory = (d: any) => {
-    const isArabic = i18nInstance.language === 'ar';
+    const isArabic = i18n.language === 'ar';
     const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
 
     const printWindow = window.open('', '_blank');
@@ -170,24 +181,27 @@ export default function Distributions() {
   const handlePrintAnnual = () => {
     if (!distributions || distributions.length === 0) return;
     
-    // Aggregate all distributions for the selected year
-    const yearDistributions = distributions.filter(d => d.year === selectedYear);
-    if (yearDistributions.length === 0) return;
+    const yearInt = parseInt(reportYear);
+    const yearDistributions = distributions.filter(d => d.year === yearInt);
+    
+    if (yearDistributions.length === 0) {
+      toast({ title: t("error"), description: t("no_records"), variant: "destructive" });
+      return;
+    }
 
     const totalYearly = yearDistributions.reduce((sum, d) => sum + Number(d.totalCollected), 0);
     
-    // Aggregate by stakeholder
     const yearlyBreakdown: Record<string, { amount: number, percentage: number }> = {};
     yearDistributions.forEach(d => {
       (d.distributionData as any[]).forEach(item => {
         if (!yearlyBreakdown[item.name]) {
-          yearlyBreakdown[item.name] = { amount: 0, percentage: item.percentage };
+          yearlyBreakdown[item.name] = { amount: 0, percentage: Number(item.percentage) };
         }
         yearlyBreakdown[item.name].amount += Number(item.amount);
       });
     });
 
-    const isArabic = i18nInstance.language === 'ar';
+    const isArabic = i18n.language === 'ar';
     const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
 
     const printWindow = window.open('', '_blank');
@@ -209,13 +223,13 @@ export default function Distributions() {
         <body>
           <div class="header">
             <h1>${t("app_title")}</h1>
-            <h2>${t("annual_distribution_report")} - ${selectedYear}</h2>
+            <h2>${t("annual_distribution_report")} - ${reportYear}</h2>
           </div>
           <div class="total">${t("total_distributed")}: ${totalYearly.toLocaleString()}</div>
           <div class="grid">
             ${Object.entries(yearlyBreakdown).map(([name, data]) => `
               <div class="item">
-                <span>${name} (${Number(data.percentage).toFixed(2)}%)</span>
+                <span>${name} (${data.percentage.toFixed(2)}%)</span>
                 <span>${data.amount.toLocaleString()}</span>
               </div>
             `).join('')}
@@ -241,12 +255,6 @@ export default function Distributions() {
             <p className="text-muted-foreground mt-1">{t("distributions_desc")}</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handlePrintAnnual}>
-              <Download className="mr-2 h-4 w-4" /> {t("annual_report")}
-            </Button>
-            <Button variant="outline" onClick={handlePrint}>
-              <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
-            </Button>
             <Button onClick={() => setShowCalculator(true)} size="lg">
               <Calculator className="mr-2 h-4 w-4" /> {t("calculate_new")}
             </Button>
@@ -276,6 +284,47 @@ export default function Distributions() {
                   <span className="font-bold text-sm print:text-xs">{(totalToDistribute * (s.percentage/100)).toLocaleString()}</span>
                 </div>
               ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Print Reports Section */}
+        <Card className="print:hidden">
+          <CardHeader>
+            <CardTitle>{t("reports")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-4 items-end">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">{t("month")}</label>
+                <Select value={reportMonth} onValueChange={setReportMonth}>
+                  <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {months.map(m => (
+                      <SelectItem key={m} value={m}>{t(m.toLowerCase())}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">{t("year")}</label>
+                <Select value={reportYear} onValueChange={setReportYear}>
+                  <SelectTrigger className="w-[100px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {years.map(y => (
+                      <SelectItem key={y} value={y}>{y}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={handlePrintMonthlyReport}>
+                  <Download className="mr-2 h-4 w-4" /> {t("print_monthly")}
+                </Button>
+                <Button variant="outline" onClick={handlePrintAnnual}>
+                  <Download className="mr-2 h-4 w-4" /> {t("print_annual")}
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -321,49 +370,13 @@ export default function Distributions() {
                  <Button variant="outline" className="flex-1" onClick={handlePrintCalculated}>
                    <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
                  </Button>
+                 <Button className="flex-1" onClick={handleCalculate} disabled={saving}>
+                   {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t("confirm_save")}
+                 </Button>
                </div>
              </div>
           </DialogContent>
         </Dialog>
-
-        {/* History Table */}
-        <Card>
-          <CardHeader><CardTitle>{t("history")}</CardTitle></CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("period")}</TableHead>
-                  <TableHead>{t("total_distributed")}</TableHead>
-                  <TableHead>{t("breakdown")}</TableHead>
-                  <TableHead className="text-right">{t("actions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {distributions?.map(d => (
-                  <TableRow key={d.id}>
-                    <TableCell className="font-medium">{t(d.month.toLowerCase())} {d.year}</TableCell>
-                    <TableCell className="font-bold text-primary">{Number(d.totalCollected).toLocaleString()}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-2 text-[10px]">
-                        {(d.distributionData as any[]).map((item, i) => (
-                           <div key={i} className="bg-muted px-2 py-1 rounded whitespace-nowrap">
-                             <span className="font-semibold font-arabic">{item.name}:</span> {Number(item.amount).toLocaleString()}
-                           </div>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => handlePrintHistory(d)}>
-                        <Download className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
       </div>
     </Layout>
   );
