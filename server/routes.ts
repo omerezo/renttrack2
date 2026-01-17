@@ -1,16 +1,184 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
+import { z } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // 1. Setup Auth
+  await setupAuth(app);
+  registerAuthRoutes(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // 2. Setup Object Storage
+  registerObjectStorageRoutes(app);
+
+  // 3. API Routes
+
+  // Stores
+  app.get(api.stores.list.path, isAuthenticated, async (req, res) => {
+    const stores = await storage.getStores();
+    res.json(stores);
+  });
+
+  app.get(api.stores.get.path, isAuthenticated, async (req, res) => {
+    const store = await storage.getStore(Number(req.params.id));
+    if (!store) return res.status(404).json({ message: "Store not found" });
+    res.json(store);
+  });
+
+  app.post(api.stores.create.path, isAuthenticated, async (req, res) => {
+    try {
+      // Coerce numeric types if needed (though client should send numbers)
+      const input = api.stores.create.input.parse(req.body);
+      const store = await storage.createStore(input);
+      res.status(201).json(store);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.put(api.stores.update.path, isAuthenticated, async (req, res) => {
+    try {
+      const input = api.stores.update.input.parse(req.body);
+      const store = await storage.updateStore(Number(req.params.id), input);
+      res.json(store);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(404).json({ message: "Store not found" });
+    }
+  });
+
+  app.delete(api.stores.delete.path, isAuthenticated, async (req, res) => {
+    await storage.deleteStore(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // Payments
+  app.get(api.payments.list.path, isAuthenticated, async (req, res) => {
+    const filters = {
+      month: req.query.month as string | undefined,
+      year: req.query.year ? Number(req.query.year) : undefined,
+      storeId: req.query.storeId ? Number(req.query.storeId) : undefined,
+    };
+    const payments = await storage.getPayments(filters);
+    res.json(payments);
+  });
+
+  app.post(api.payments.create.path, isAuthenticated, async (req, res) => {
+    try {
+      const input = api.payments.create.input.parse(req.body);
+      const payment = await storage.createPayment(input);
+      res.status(201).json(payment);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // Expenses
+  app.get(api.expenses.list.path, isAuthenticated, async (req, res) => {
+    const expenses = await storage.getExpenses();
+    res.json(expenses);
+  });
+
+  app.post(api.expenses.create.path, isAuthenticated, async (req, res) => {
+    try {
+      const input = api.expenses.create.input.parse(req.body);
+      const expense = await storage.createExpense(input);
+      res.status(201).json(expense);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.put(api.expenses.update.path, isAuthenticated, async (req, res) => {
+    try {
+      const input = api.expenses.update.input.parse(req.body);
+      const expense = await storage.updateExpense(Number(req.params.id), input);
+      res.json(expense);
+    } catch (err) {
+       res.status(404).json({ message: "Expense not found" });
+    }
+  });
+
+  app.delete(api.expenses.delete.path, isAuthenticated, async (req, res) => {
+    await storage.deleteExpense(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // Shareholders
+  app.get(api.shareholders.list.path, isAuthenticated, async (req, res) => {
+    const shareholders = await storage.getShareholders();
+    res.json(shareholders);
+  });
+
+  app.post(api.shareholders.create.path, isAuthenticated, async (req, res) => {
+    const input = api.shareholders.create.input.parse(req.body);
+    const shareholder = await storage.createShareholder(input);
+    res.status(201).json(shareholder);
+  });
+
+  // Distributions
+  app.get(api.distributions.list.path, isAuthenticated, async (req, res) => {
+    const distributions = await storage.getDistributions();
+    res.json(distributions);
+  });
+
+  app.post(api.distributions.create.path, isAuthenticated, async (req, res) => {
+    const input = api.distributions.create.input.parse(req.body);
+    const distribution = await storage.createDistribution(input);
+    res.status(201).json(distribution);
+  });
+
+  // Stats
+  app.get(api.stats.dashboard.path, isAuthenticated, async (req, res) => {
+    const stats = await storage.getDashboardStats();
+    res.json(stats);
+  });
+
+  // Seed Data (if empty)
+  const stores = await storage.getStores();
+  if (stores.length === 0) {
+    console.log("Seeding data...");
+    await storage.createStore({
+      name: "Downtown Market 001",
+      location: "123 Main St, City Center",
+      tenantName: "John Doe",
+      monthlyRent: "1500",
+      isActive: true,
+    });
+    await storage.createStore({
+      name: "Uptown Plaza 002",
+      location: "456 High St, Uptown",
+      tenantName: "Jane Smith",
+      monthlyRent: "2000",
+      isActive: true,
+    });
+    await storage.createShareholder({
+      name: "Owner A",
+      sharePercentage: "60"
+    });
+    await storage.createShareholder({
+      name: "Owner B",
+      sharePercentage: "40"
+    });
+    console.log("Data seeded.");
+  }
 
   return httpServer;
 }

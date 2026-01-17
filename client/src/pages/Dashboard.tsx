@@ -1,0 +1,159 @@
+import { Layout } from "@/components/Layout";
+import { useDashboardStats } from "@/hooks/use-stats";
+import { StatCard } from "@/components/StatCard";
+import { Store, Wallet, TrendingUp, AlertCircle, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid
+} from "recharts";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { PaymentForm } from "@/components/PaymentForm";
+import { useState } from "react";
+import { format } from "date-fns";
+
+export default function Dashboard() {
+  const { data: stats, isLoading } = useDashboardStats();
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+
+  // Mock data for the chart - in a real app this would come from the API stats
+  const chartData = [
+    { name: 'Jan', collected: 45000, target: 50000 },
+    { name: 'Feb', collected: 52000, target: 50000 },
+    { name: 'Mar', collected: 48000, target: 50000 },
+    { name: 'Apr', collected: 61000, target: 52000 },
+    { name: 'May', collected: 55000, target: 52000 },
+    { name: 'Jun', collected: 67000, target: 55000 },
+  ];
+
+  return (
+    <Layout>
+      <div className="space-y-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold font-display text-foreground">Dashboard</h1>
+            <p className="text-muted-foreground mt-1">Overview of your rent collection performance.</p>
+          </div>
+          <Dialog open={isPaymentModalOpen} onOpenChange={setIsPaymentModalOpen}>
+            <DialogTrigger asChild>
+              <Button size="lg" className="shadow-lg shadow-primary/20">
+                <Plus className="mr-2 h-4 w-4" /> Record Payment
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <PaymentForm onSuccess={() => setIsPaymentModalOpen(false)} />
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Total Stores"
+            value={isLoading ? "-" : stats?.totalStores || 0}
+            icon={<Store size={20} />}
+            trend={`${stats?.activeStores || 0} active`}
+            trendUp={true}
+          />
+          <StatCard
+            title="Collected This Month"
+            value={isLoading ? "-" : `$${stats?.totalCollectedThisMonth?.toLocaleString() || 0}`}
+            icon={<Wallet size={20} />}
+            trend={`${stats?.collectionPercentage?.toFixed(1) || 0}%`}
+            trendUp={true}
+          />
+          <StatCard
+            title="Expected Rent"
+            value={isLoading ? "-" : `$${stats?.expectedMonthlyRent?.toLocaleString() || 0}`}
+            icon={<TrendingUp size={20} />}
+            className="border-blue-200 bg-blue-50/30 dark:bg-blue-900/10 dark:border-blue-800"
+          />
+          <StatCard
+            title="Collection Rate"
+            value={isLoading ? "-" : `${stats?.collectionPercentage?.toFixed(1) || 0}%`}
+            icon={<AlertCircle size={20} />}
+            trend={100 - (stats?.collectionPercentage || 0) < 10 ? "Good" : "Attention Needed"}
+            trendUp={(stats?.collectionPercentage || 0) > 90}
+          />
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-7">
+          {/* Chart Section */}
+          <Card className="lg:col-span-4 border-border/60 shadow-sm">
+            <CardHeader>
+              <CardTitle>Collection Trends</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px] w-full mt-4">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
+                    <Tooltip
+                      cursor={{ fill: 'transparent' }}
+                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                    />
+                    <Bar dataKey="collected" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={32} />
+                    <Bar dataKey="target" fill="#e2e8f0" radius={[4, 4, 0, 0]} barSize={32} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Recent Payments Section */}
+          <Card className="lg:col-span-3 border-border/60 shadow-sm">
+            <CardHeader>
+              <CardTitle>Recent Payments</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Store</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead className="text-right">Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow><TableCell colSpan={3} className="text-center h-24">Loading...</TableCell></TableRow>
+                    ) : stats?.recentPayments?.length === 0 ? (
+                      <TableRow><TableCell colSpan={3} className="text-center h-24">No recent payments</TableCell></TableRow>
+                    ) : (
+                      stats?.recentPayments?.map((payment) => (
+                        <TableRow key={payment.id}>
+                          <TableCell className="font-medium">Store #{payment.storeId}</TableCell>
+                          <TableCell>${Number(payment.amount).toLocaleString()}</TableCell>
+                          <TableCell className="text-right text-muted-foreground text-xs">
+                            {format(new Date(payment.createdAt!), 'MMM d, yyyy')}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </Layout>
+  );
+}

@@ -1,38 +1,187 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import {
+  stores,
+  payments,
+  expenses,
+  shareholders,
+  distributions,
+  type Store,
+  type InsertStore,
+  type Payment,
+  type InsertPayment,
+  type Expense,
+  type InsertExpense,
+  type Shareholder,
+  type InsertShareholder,
+  type Distribution,
+  type InsertDistribution,
+  type DashboardStats
+} from "@shared/schema";
+import { eq, desc, sql, and } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Stores
+  getStores(): Promise<Store[]>;
+  getStore(id: number): Promise<Store | undefined>;
+  createStore(store: InsertStore): Promise<Store>;
+  updateStore(id: number, store: Partial<InsertStore>): Promise<Store>;
+  deleteStore(id: number): Promise<void>;
+
+  // Payments
+  getPayments(filters?: { month?: string; year?: number; storeId?: number }): Promise<Payment[]>;
+  getPayment(id: number): Promise<Payment | undefined>;
+  createPayment(payment: InsertPayment): Promise<Payment>;
+
+  // Expenses
+  getExpenses(): Promise<Expense[]>;
+  createExpense(expense: InsertExpense): Promise<Expense>;
+  updateExpense(id: number, expense: Partial<InsertExpense>): Promise<Expense>;
+  deleteExpense(id: number): Promise<void>;
+
+  // Shareholders
+  getShareholders(): Promise<Shareholder[]>;
+  createShareholder(shareholder: InsertShareholder): Promise<Shareholder>;
+
+  // Distributions
+  getDistributions(): Promise<Distribution[]>;
+  createDistribution(distribution: InsertDistribution): Promise<Distribution>;
+
+  // Stats
+  getDashboardStats(): Promise<DashboardStats>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  // Stores
+  async getStores(): Promise<Store[]> {
+    return await db.select().from(stores).orderBy(stores.id);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getStore(id: number): Promise<Store | undefined> {
+    const [store] = await db.select().from(stores).where(eq(stores.id, id));
+    return store;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createStore(insertStore: InsertStore): Promise<Store> {
+    const [store] = await db.insert(stores).values(insertStore).returning();
+    return store;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async updateStore(id: number, updates: Partial<InsertStore>): Promise<Store> {
+    const [updated] = await db
+      .update(stores)
+      .set(updates)
+      .where(eq(stores.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteStore(id: number): Promise<void> {
+    await db.delete(stores).where(eq(stores.id, id));
+  }
+
+  // Payments
+  async getPayments(filters?: { month?: string; year?: number; storeId?: number }): Promise<Payment[]> {
+    let query = db.select().from(payments).orderBy(desc(payments.createdAt));
+    
+    if (filters) {
+      const conditions = [];
+      if (filters.month) conditions.push(eq(payments.month, filters.month));
+      if (filters.year) conditions.push(eq(payments.year, filters.year));
+      if (filters.storeId) conditions.push(eq(payments.storeId, filters.storeId));
+      
+      if (conditions.length > 0) {
+        // @ts-ignore - complex generic types issues with drizzle's 'and'
+        query = query.where(and(...conditions));
+      }
+    }
+    
+    return await query;
+  }
+
+  async getPayment(id: number): Promise<Payment | undefined> {
+    const [payment] = await db.select().from(payments).where(eq(payments.id, id));
+    return payment;
+  }
+
+  async createPayment(insertPayment: InsertPayment): Promise<Payment> {
+    const [payment] = await db.insert(payments).values(insertPayment).returning();
+    return payment;
+  }
+
+  // Expenses
+  async getExpenses(): Promise<Expense[]> {
+    return await db.select().from(expenses).orderBy(desc(expenses.createdAt));
+  }
+
+  async createExpense(insertExpense: InsertExpense): Promise<Expense> {
+    const [expense] = await db.insert(expenses).values(insertExpense).returning();
+    return expense;
+  }
+
+  async updateExpense(id: number, updates: Partial<InsertExpense>): Promise<Expense> {
+    const [updated] = await db.update(expenses).set(updates).where(eq(expenses.id, id)).returning();
+    return updated;
+  }
+
+  async deleteExpense(id: number): Promise<void> {
+    await db.delete(expenses).where(eq(expenses.id, id));
+  }
+
+  // Shareholders
+  async getShareholders(): Promise<Shareholder[]> {
+    return await db.select().from(shareholders);
+  }
+
+  async createShareholder(insertShareholder: InsertShareholder): Promise<Shareholder> {
+    const [shareholder] = await db.insert(shareholders).values(insertShareholder).returning();
+    return shareholder;
+  }
+
+  // Distributions
+  async getDistributions(): Promise<Distribution[]> {
+    return await db.select().from(distributions).orderBy(desc(distributions.createdAt));
+  }
+
+  async createDistribution(insertDistribution: InsertDistribution): Promise<Distribution> {
+    const [distribution] = await db.insert(distributions).values(insertDistribution).returning();
+    return distribution;
+  }
+
+  // Stats
+  async getDashboardStats(): Promise<DashboardStats> {
+    const [totalStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores);
+    const [activeStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores).where(eq(stores.isActive, true));
+    
+    // Calculate total collected this month
+    const currentMonth = new Date().toLocaleString('default', { month: 'long' });
+    const currentYear = new Date().getFullYear();
+    
+    const [collectedResult] = await db
+      .select({ total: sql<number>`sum(${payments.amount})` })
+      .from(payments)
+      .where(and(eq(payments.month, currentMonth), eq(payments.year, currentYear)));
+
+    // Expected monthly rent
+    const [expectedResult] = await db
+      .select({ total: sql<number>`sum(${stores.monthlyRent})` })
+      .from(stores)
+      .where(eq(stores.isActive, true));
+
+    const totalCollected = Number(collectedResult?.total || 0);
+    const expectedRent = Number(expectedResult?.total || 0);
+    const collectionPercentage = expectedRent > 0 ? (totalCollected / expectedRent) * 100 : 0;
+
+    const recentPayments = await db.select().from(payments).orderBy(desc(payments.createdAt)).limit(5);
+
+    return {
+      totalStores: Number(totalStoresResult?.count || 0),
+      activeStores: Number(activeStoresResult?.count || 0),
+      totalCollectedThisMonth: totalCollected,
+      expectedMonthlyRent: expectedRent,
+      collectionPercentage: Math.round(collectionPercentage),
+      recentPayments
+    };
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

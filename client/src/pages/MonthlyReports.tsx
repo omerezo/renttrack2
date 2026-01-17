@@ -1,0 +1,122 @@
+import { Layout } from "@/components/Layout";
+import { usePayments } from "@/hooks/use-payments";
+import { useStores } from "@/hooks/use-stores";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+import { CheckCircle2, XCircle } from "lucide-react";
+
+export default function MonthlyReports() {
+  const [month, setMonth] = useState<string>(new Date().toLocaleString('default', { month: 'long' }));
+  const [year, setYear] = useState<string>(new Date().getFullYear().toString());
+  
+  const { data: stores } = useStores();
+  const { data: payments } = usePayments({ month, year });
+
+  // Compute status map
+  const paymentMap = new Map();
+  payments?.forEach(p => {
+    paymentMap.set(p.storeId, p);
+  });
+
+  const totalCollected = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
+  const totalExpected = stores?.reduce((sum, s) => sum + Number(s.monthlyRent), 0) || 0;
+  const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
+
+  return (
+    <Layout>
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold font-display text-foreground">Monthly Report</h1>
+            <p className="text-muted-foreground mt-1">Detailed breakdown for {month} {year}</p>
+          </div>
+          <div className="flex gap-2">
+            <Select value={month} onValueChange={setMonth}>
+              <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(m => (
+                  <SelectItem key={m} value={m}>{m}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={year} onValueChange={setYear}>
+              <SelectTrigger className="w-[100px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="2024">2024</SelectItem>
+                <SelectItem value="2025">2025</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline">Export PDF</Button>
+          </div>
+        </div>
+
+        {/* Summary Banner */}
+        <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 grid grid-cols-3 gap-8">
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">Total Collected</p>
+            <p className="text-2xl font-bold text-primary">${totalCollected.toLocaleString()}</p>
+          </div>
+          <div>
+             <p className="text-sm font-medium text-muted-foreground">Expected Revenue</p>
+             <p className="text-2xl font-bold text-foreground">${totalExpected.toLocaleString()}</p>
+          </div>
+          <div>
+             <p className="text-sm font-medium text-muted-foreground">Collection Rate</p>
+             <div className="flex items-center gap-2">
+               <p className="text-2xl font-bold text-foreground">{collectionRate.toFixed(1)}%</p>
+               {collectionRate >= 100 ? <CheckCircle2 className="text-emerald-500" /> : <div className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full">Pending</div>}
+             </div>
+          </div>
+        </div>
+
+        <div className="border border-border rounded-xl overflow-hidden shadow-sm">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead>Store</TableHead>
+                <TableHead>Tenant</TableHead>
+                <TableHead>Expected Rent</TableHead>
+                <TableHead>Paid Amount</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Method</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {stores?.map(store => {
+                const payment = paymentMap.get(store.id);
+                const isPaid = !!payment;
+                const isPartial = isPaid && Number(payment.amount) < Number(store.monthlyRent);
+
+                return (
+                  <TableRow key={store.id} className={!isPaid ? "bg-red-50/30" : ""}>
+                    <TableCell className="font-medium">{store.name}</TableCell>
+                    <TableCell>{store.tenantName}</TableCell>
+                    <TableCell>${Number(store.monthlyRent).toLocaleString()}</TableCell>
+                    <TableCell className={isPaid ? "font-semibold" : "text-muted-foreground"}>
+                      {isPaid ? `$${Number(payment.amount).toLocaleString()}` : "-"}
+                    </TableCell>
+                    <TableCell>
+                      {isPaid ? (
+                        <Badge variant={isPartial ? "secondary" : "default"} className={isPartial ? "bg-yellow-100 text-yellow-800" : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"}>
+                          {isPartial ? "Partial" : "Paid"}
+                        </Badge>
+                      ) : (
+                        <Badge variant="destructive" className="bg-rose-100 text-rose-800 hover:bg-rose-200 border-none">Unpaid</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {isPaid ? payment.paymentMethod : "-"}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    </Layout>
+  );
+}
