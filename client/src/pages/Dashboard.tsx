@@ -48,12 +48,12 @@ export default function Dashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold font-display text-foreground">{t("dashboard")}</h1>
-            <p className="text-muted-foreground mt-1">Overview of your rent collection performance.</p>
+            <p className="text-muted-foreground mt-1">{t("dashboard_desc")}</p>
           </div>
           <Dialog open={isPaymentModalOpen} onOpenChange={setIsPaymentModalOpen}>
             <DialogTrigger asChild>
               <Button size="lg" className="shadow-lg shadow-primary/20">
-                <Plus className="mr-2 h-4 w-4" /> Record Payment
+                <Plus className="mr-2 h-4 w-4" /> {t("record_payment")}
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
@@ -68,7 +68,7 @@ export default function Dashboard() {
             title={t("total_stores")}
             value={isLoading ? "-" : stats?.totalStores || 0}
             icon={<Store size={20} />}
-            trend={`${stats?.activeStores || 0} active`}
+            trend={`${stats?.activeStores || 0} ${t("active")}`}
             trendUp={true}
           />
           <StatCard
@@ -97,7 +97,7 @@ export default function Dashboard() {
           {/* Chart Section */}
           <Card className="lg:col-span-4 border-border/60 shadow-sm">
             <CardHeader>
-              <CardTitle>Collection Trends</CardTitle>
+              <CardTitle>{t("collection_trends")}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-[300px] w-full mt-4">

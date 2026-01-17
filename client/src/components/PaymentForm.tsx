@@ -25,19 +25,26 @@ import {
 import { Loader2, UploadCloud } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
+  const { t } = useTranslation();
   const { mutate, isPending } = useCreatePayment();
   const { data: stores } = useStores();
   const { user } = useAuth();
   const { toast } = useToast();
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
 
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June', 
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
   const form = useForm<InsertPayment>({
     resolver: zodResolver(insertPaymentSchema),
     defaultValues: {
       amount: "",
-      month: new Date().toLocaleString('default', { month: 'long' }),
+      month: new Date().toLocaleString('en-US', { month: 'long' }),
       year: new Date().getFullYear(),
       paymentMethod: "Cash",
       collectorId: user?.id || "",
@@ -50,7 +57,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
     
     mutate({
       ...data,
-      amount: data.amount.toString(), // Ensure string for numeric type
+      amount: data.amount.toString(), 
       collectorId: user.id,
       receiptUrl: receiptUrl,
     }, {
@@ -67,8 +74,8 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <h2 className="text-lg font-semibold">Record Payment</h2>
-        <p className="text-sm text-muted-foreground">Enter the payment details below.</p>
+        <h2 className="text-lg font-semibold">{t("record_payment")}</h2>
+        <p className="text-sm text-muted-foreground">{t("dashboard_desc")}</p>
       </div>
 
       <Form {...form}>
@@ -78,14 +85,14 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
             name="storeId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Store</FormLabel>
+                <FormLabel>{t("stores")}</FormLabel>
                 <Select 
                   onValueChange={(val) => field.onChange(parseInt(val))} 
                   defaultValue={field.value?.toString()}
                 >
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select a store" />
+                      <SelectValue placeholder={t("select_store")} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -107,14 +114,14 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
               name="month"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Month</FormLabel>
+                  <FormLabel>{t("month")}</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder={t("month")} /></SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(m => (
-                        <SelectItem key={m} value={m}>{m}</SelectItem>
+                      {months.map(m => (
+                        <SelectItem key={m} value={m}>{t(m.toLowerCase())}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -127,7 +134,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
               name="year"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Year</FormLabel>
+                  <FormLabel>{t("year")}</FormLabel>
                   <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
                   <FormMessage />
                 </FormItem>
@@ -141,7 +148,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                  <FormLabel>{t("amount")}</FormLabel>
                   <FormControl>
                     <Input placeholder="0.00" {...field} />
                   </FormControl>
@@ -154,15 +161,15 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
               name="paymentMethod"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Method</FormLabel>
+                  <FormLabel>{t("payment_method")}</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger><SelectValue placeholder="Method" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder={t("payment_method")} /></SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="Cash">Cash</SelectItem>
-                      <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                      <SelectItem value="Check">Check</SelectItem>
+                      <SelectItem value="Cash">{t("cash")}</SelectItem>
+                      <SelectItem value="Bank Transfer">{t("bank_transfer")}</SelectItem>
+                      <SelectItem value="Check">{t("cheque")}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -172,7 +179,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
           </div>
           
           <div className="space-y-2">
-            <FormLabel>Receipt Image</FormLabel>
+            <FormLabel>{t("receipt_image")}</FormLabel>
             <ObjectUploader
               maxNumberOfFiles={1}
               onGetUploadParameters={async (file) => {
@@ -186,7 +193,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
                   }),
                 });
                 const { uploadURL, objectPath } = await res.json();
-                setReceiptUrl(objectPath); // Save this path!
+                setReceiptUrl(objectPath);
                 return {
                   method: "PUT",
                   url: uploadURL,
@@ -197,7 +204,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
             >
               <div className="flex items-center justify-center gap-2">
                 <UploadCloud size={16} />
-                {receiptUrl ? "Receipt Uploaded (Click to change)" : "Upload Receipt"}
+                {receiptUrl ? t("receipt_image") : t("receipt_image")}
               </div>
             </ObjectUploader>
           </div>
@@ -207,7 +214,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
             name="remarks"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Remarks (Optional)</FormLabel>
+                <FormLabel>{t("remarks")}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value || ""} />
                 </FormControl>
@@ -217,7 +224,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
           />
 
           <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Save Payment"}
+            {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t("save_payment")}
           </Button>
         </form>
       </Form>

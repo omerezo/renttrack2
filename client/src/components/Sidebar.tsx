@@ -46,8 +46,8 @@ export function Sidebar() {
       i18n.language === "ar" ? "right-0 border-l" : "left-0 border-r"
     )}>
       <div className="p-6 border-b border-border/50">
-        <h1 className="text-2xl font-bold font-display bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent">
-          RentTrack
+        <h1 className="text-xl font-bold font-display bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent leading-tight">
+          {t("app_title")}
         </h1>
         <p className="text-xs text-muted-foreground mt-1 font-medium tracking-wide uppercase">
           {t("management_console")}
