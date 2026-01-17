@@ -79,27 +79,27 @@ export default function Stores() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
-                  <TableHead className="w-[80px]">{t("store_id")}</TableHead>
-                  <TableHead>{t("store_name")}</TableHead>
-                  <TableHead>{t("tenant_name")}</TableHead>
-                  <TableHead>{t("monthly_rent")}</TableHead>
-                  <TableHead>{t("status")}</TableHead>
-                  <TableHead className="text-right">{t("actions")}</TableHead>
+                  <TableHead className="w-[80px] text-center">{t("store_id")}</TableHead>
+                  <TableHead className="text-center">{t("store_name")}</TableHead>
+                  <TableHead className="text-center">{t("tenant_name")}</TableHead>
+                  <TableHead className="text-center">{t("monthly_rent")}</TableHead>
+                  <TableHead className="text-center">{t("status")}</TableHead>
+                  <TableHead className="text-center">{t("actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {stores?.map((store) => (
                   <TableRow key={store.id}>
-                    <TableCell className="font-mono text-muted-foreground">#{store.storeId}</TableCell>
-                    <TableCell className="font-semibold">{store.name}</TableCell>
-                    <TableCell>{store.tenantName}</TableCell>
-                    <TableCell>${Number(store.monthlyRent).toLocaleString()}</TableCell>
-                    <TableCell>
+                    <TableCell className="font-mono text-muted-foreground text-center">#{store.storeId}</TableCell>
+                    <TableCell className="font-semibold text-center">{store.name}</TableCell>
+                    <TableCell className="text-center">{store.tenantName}</TableCell>
+                    <TableCell className="text-center">${Number(store.monthlyRent).toLocaleString()}</TableCell>
+                    <TableCell className="text-center">
                       <Badge variant={store.isActive ? "default" : "secondary"}>
                         {store.isActive ? t("active") : t("inactive")}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right space-x-2 rtl:space-x-reverse">
+                    <TableCell className="text-center space-x-2 rtl:space-x-reverse">
                       <Button 
                         variant="ghost" 
                         size="icon" 

@@ -152,9 +152,9 @@ export default function Dashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Store</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead className="text-right">Date</TableHead>
+                      <TableHead className="text-center">Store</TableHead>
+                      <TableHead className="text-center">Amount</TableHead>
+                      <TableHead className="text-center">Date</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -165,9 +165,9 @@ export default function Dashboard() {
                     ) : (
                       stats?.recentPayments?.map((payment) => (
                         <TableRow key={payment.id}>
-                          <TableCell className="font-medium">Store #{payment.storeId}</TableCell>
-                          <TableCell>${Number(payment.amount).toLocaleString()}</TableCell>
-                          <TableCell className="text-right text-muted-foreground text-xs">
+                          <TableCell className="font-medium text-center">Store #{payment.storeId}</TableCell>
+                          <TableCell className="text-center">${Number(payment.amount).toLocaleString()}</TableCell>
+                          <TableCell className="text-center text-muted-foreground text-xs">
                             {format(new Date(payment.createdAt!), 'MMM d, yyyy')}
                           </TableCell>
                         </TableRow>

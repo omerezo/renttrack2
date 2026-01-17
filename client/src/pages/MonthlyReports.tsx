@@ -102,12 +102,12 @@ export default function MonthlyReports() {
           <Table className="print:text-sm">
             <TableHeader>
               <TableRow className="bg-muted/50 print:bg-gray-100">
-                <TableHead className="print:text-black print:font-bold">{t("stores")}</TableHead>
-                <TableHead className="print:text-black print:font-bold">{t("tenant")}</TableHead>
-                <TableHead className="print:text-black print:font-bold">{t("expected_rent")}</TableHead>
-                <TableHead className="print:text-black print:font-bold">{t("paid_amount")}</TableHead>
-                <TableHead className="print:text-black print:font-bold">{t("status")}</TableHead>
-                <TableHead className="print:text-black print:font-bold">{t("method")}</TableHead>
+                <TableHead className="text-center print:text-black print:font-bold">{t("stores")}</TableHead>
+                <TableHead className="text-center print:text-black print:font-bold">{t("tenant")}</TableHead>
+                <TableHead className="text-center print:text-black print:font-bold">{t("expected_rent")}</TableHead>
+                <TableHead className="text-center print:text-black print:font-bold">{t("paid_amount")}</TableHead>
+                <TableHead className="text-center print:text-black print:font-bold">{t("status")}</TableHead>
+                <TableHead className="text-center print:text-black print:font-bold">{t("method")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -118,13 +118,13 @@ export default function MonthlyReports() {
 
                 return (
                   <TableRow key={store.id} className={cn(!isPaid ? "bg-red-50/30" : "", "print:bg-transparent")}>
-                    <TableCell className="font-medium print:text-black">{store.name}</TableCell>
-                    <TableCell className="print:text-black">{store.tenantName}</TableCell>
-                    <TableCell className="print:text-black">${Number(store.monthlyRent).toLocaleString()}</TableCell>
-                    <TableCell className={cn(isPaid ? "font-semibold" : "text-muted-foreground", "print:text-black")}>
+                    <TableCell className="text-center font-medium print:text-black">{store.name}</TableCell>
+                    <TableCell className="text-center print:text-black">{store.tenantName}</TableCell>
+                    <TableCell className="text-center print:text-black">${Number(store.monthlyRent).toLocaleString()}</TableCell>
+                    <TableCell className={cn("text-center", isPaid ? "font-semibold" : "text-muted-foreground", "print:text-black")}>
                       {isPaid ? `$${Number(payment.amount).toLocaleString()}` : "-"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-center">
                       {isPaid ? (
                         <Badge variant={isPartial ? "secondary" : "default"} className={cn(isPartial ? "bg-yellow-100 text-yellow-800" : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200", "print:bg-transparent print:p-0 print:text-black print:border-none")}>
                           {isPartial ? t("partial") : t("paid")}
@@ -133,7 +133,7 @@ export default function MonthlyReports() {
                         <Badge variant="destructive" className="bg-rose-100 text-rose-800 hover:bg-rose-200 border-none print:bg-transparent print:p-0 print:text-black">{t("unpaid")}</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground print:text-black">
+                    <TableCell className="text-center text-sm text-muted-foreground print:text-black">
                       {isPaid ? t(payment.paymentMethod.toLowerCase().replace(/\s+/g, "_")) : "-"}
                     </TableCell>
                   </TableRow>
