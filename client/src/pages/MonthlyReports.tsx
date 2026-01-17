@@ -19,6 +19,8 @@ export default function MonthlyReports() {
   
   const { data: stores } = useStores();
   const { data: payments } = usePayments({ month, year });
+  
+  const activeStores = stores?.filter(s => s.isActive) || [];
 
   const months = [
     'January', 'February', 'March', 'April', 'May', 'June', 
@@ -32,7 +34,7 @@ export default function MonthlyReports() {
   });
 
   const totalCollected = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
-  const totalExpected = stores?.reduce((sum, s) => sum + Number(s.monthlyRent), 0) || 0;
+  const totalExpected = activeStores?.reduce((sum, s) => sum + Number(s.monthlyRent), 0) || 0;
   const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
 
   const handlePrint = () => {
@@ -111,7 +113,7 @@ export default function MonthlyReports() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {stores?.map(store => {
+              {activeStores?.map(store => {
                 const payment = paymentMap.get(store.id);
                 const isPaid = !!payment;
                 const isPartial = isPaid && Number(payment.amount) < Number(store.monthlyRent);

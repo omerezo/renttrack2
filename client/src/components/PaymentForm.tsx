@@ -96,7 +96,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {stores?.map((store) => (
+                    {stores?.filter(s => s.isActive).map((store) => (
                       <SelectItem key={store.id} value={store.id.toString()}>
                         {store.name} ({store.tenantName})
                       </SelectItem>

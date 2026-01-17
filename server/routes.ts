@@ -156,6 +156,7 @@ export async function registerRoutes(
   if (stores.length === 0) {
     console.log("Seeding data...");
     await storage.createStore({
+      storeId: "STORE-1",
       name: "Downtown Market 001",
       location: "123 Main St, City Center",
       tenantName: "John Doe",
@@ -163,6 +164,7 @@ export async function registerRoutes(
       isActive: true,
     });
     await storage.createStore({
+      storeId: "STORE-2",
       name: "Uptown Plaza 002",
       location: "456 High St, Uptown",
       tenantName: "Jane Smith",

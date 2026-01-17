@@ -161,7 +161,7 @@ export class DatabaseStorage implements IStorage {
       .from(payments)
       .where(and(eq(payments.month, currentMonth), eq(payments.year, currentYear)));
 
-    // Expected monthly rent
+    // Expected monthly rent - Only for active stores
     const [expectedResult] = await db
       .select({ total: sql<number>`sum(${stores.monthlyRent})` })
       .from(stores)
