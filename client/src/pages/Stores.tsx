@@ -25,27 +25,29 @@ import { insertStoreSchema, type InsertStore, type Store } from "@shared/schema"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { useTranslation } from "react-i18next";
 
 export default function Stores() {
   const { data: stores, isLoading } = useStores();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingStore, setEditingStore] = useState<Store | null>(null);
+  const { t } = useTranslation();
 
   return (
     <Layout>
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold font-display text-foreground">Stores</h1>
+            <h1 className="text-3xl font-bold font-display text-foreground">{t("stores")}</h1>
             <p className="text-muted-foreground mt-1">Manage your store portfolio and tenant details.</p>
           </div>
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
-              <Button size="lg"><Plus className="mr-2 h-4 w-4" /> Add Store</Button>
+              <Button size="lg"><Plus className="mr-2 h-4 w-4" /> {t("add_store")}</Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Add New Store</DialogTitle>
+                <DialogTitle>{t("add_store")}</DialogTitle>
               </DialogHeader>
               <StoreForm onSuccess={() => setIsCreateOpen(false)} />
             </DialogContent>
@@ -61,17 +63,19 @@ export default function Stores() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
-                  <TableHead>Store Name</TableHead>
-                  <TableHead>Tenant</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Monthly Rent</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="w-[80px]">{t("id")}</TableHead>
+                  <TableHead>{t("store_name")}</TableHead>
+                  <TableHead>{t("tenant")}</TableHead>
+                  <TableHead>{t("location")}</TableHead>
+                  <TableHead>{t("monthly_rent")}</TableHead>
+                  <TableHead>{t("status")}</TableHead>
+                  <TableHead className="text-right">{t("actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {stores?.map((store) => (
                   <TableRow key={store.id}>
+                    <TableCell className="font-mono text-muted-foreground">#{store.id}</TableCell>
                     <TableCell className="font-semibold">{store.name}</TableCell>
                     <TableCell>{store.tenantName}</TableCell>
                     <TableCell className="text-muted-foreground flex items-center gap-1">

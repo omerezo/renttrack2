@@ -25,10 +25,12 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { PaymentForm } from "@/components/PaymentForm";
 import { useState } from "react";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
 
 export default function Dashboard() {
   const { data: stats, isLoading } = useDashboardStats();
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const { t } = useTranslation();
 
   // Mock data for the chart - in a real app this would come from the API stats
   const chartData = [
@@ -45,7 +47,7 @@ export default function Dashboard() {
       <div className="space-y-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold font-display text-foreground">Dashboard</h1>
+            <h1 className="text-3xl font-bold font-display text-foreground">{t("dashboard")}</h1>
             <p className="text-muted-foreground mt-1">Overview of your rent collection performance.</p>
           </div>
           <Dialog open={isPaymentModalOpen} onOpenChange={setIsPaymentModalOpen}>
@@ -63,27 +65,27 @@ export default function Dashboard() {
         {/* Stats Grid */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           <StatCard
-            title="Total Stores"
+            title={t("total_stores")}
             value={isLoading ? "-" : stats?.totalStores || 0}
             icon={<Store size={20} />}
             trend={`${stats?.activeStores || 0} active`}
             trendUp={true}
           />
           <StatCard
-            title="Collected This Month"
+            title={t("collected_this_month")}
             value={isLoading ? "-" : `$${stats?.totalCollectedThisMonth?.toLocaleString() || 0}`}
             icon={<Wallet size={20} />}
             trend={`${stats?.collectionPercentage?.toFixed(1) || 0}%`}
             trendUp={true}
           />
           <StatCard
-            title="Expected Rent"
+            title={t("expected_rent")}
             value={isLoading ? "-" : `$${stats?.expectedMonthlyRent?.toLocaleString() || 0}`}
             icon={<TrendingUp size={20} />}
             className="border-blue-200 bg-blue-50/30 dark:bg-blue-900/10 dark:border-blue-800"
           />
           <StatCard
-            title="Collection Rate"
+            title={t("collection_rate")}
             value={isLoading ? "-" : `${stats?.collectionPercentage?.toFixed(1) || 0}%`}
             icon={<AlertCircle size={20} />}
             trend={100 - (stats?.collectionPercentage || 0) < 10 ? "Good" : "Attention Needed"}
@@ -96,6 +98,30 @@ export default function Dashboard() {
           <Card className="lg:col-span-4 border-border/60 shadow-sm">
             <CardHeader>
               <CardTitle>Collection Trends</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px] w-full mt-4">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
+                    <Tooltip
+                      cursor={{ fill: 'transparent' }}
+                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                    />
+                    <Bar dataKey="collected" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={32} />
+                    <Bar dataKey="target" fill="#e2e8f0" radius={[4, 4, 0, 0]} barSize={32} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Recent Payments Section */}
+          <Card className="lg:col-span-3 border-border/60 shadow-sm">
+            <CardHeader>
+              <CardTitle>{t("recent_payments")}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-[300px] w-full mt-4">
