@@ -180,7 +180,7 @@ export class DatabaseStorage implements IStorage {
       expectedMonthlyRent: expectedRent,
       collectionPercentage: Math.round(collectionPercentage),
       recentPayments,
-      stores: stores
+      stores: [...stores]
     };
   }
 }
