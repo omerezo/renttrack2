@@ -74,6 +74,9 @@ export default function MonthlyReports() {
         <div className="hidden print:block mb-8 text-center border-b pb-4">
           <h1 className="text-2xl font-bold">{t("app_title")}</h1>
           <h2 className="text-xl">{t("monthly_report")} - {t(month.toLowerCase())} {year}</h2>
+          <p className="text-xs text-muted-foreground mt-2">
+            {t("printed_on")}: {new Date().toLocaleString(i18n.language === 'ar' ? 'ar-SD' : 'en-US')}
+          </p>
         </div>
 
         {/* Summary Banner */}
