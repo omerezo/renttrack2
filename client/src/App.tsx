@@ -15,23 +15,13 @@ import NotFound from "@/pages/not-found";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Landing} />
-      {/* 
-         The Layout component inside these pages handles auth checking.
-         Ideally we would have a ProtectedRoute wrapper, but for simplicity
-         Layout does the heavy lifting of redirecting or showing content.
-         Since Landing is public, we route "/" to it, but inside Landing
-         we redirect to /dashboard (which we'll map to /home for authenticated users)
-         if logged in.
-         
-         Actually, let's make "/" the entry point that decides.
-         If not logged in -> Landing UI.
-         If logged in -> Dashboard UI.
-         
-         Since Landing page component handles redirect if auth, 
-         and Dashboard handles redirect if NOT auth, we can just use 
-         Dashboard as the main protected route.
-      */}
+      <Route path="/">
+        {(params) => {
+          const { isAuthenticated, isLoading } = useAuth();
+          if (isLoading) return null;
+          return isAuthenticated ? <Dashboard /> : <Landing />;
+        }}
+      </Route>
       <Route path="/home" component={Dashboard} />
       <Route path="/stores" component={Stores} />
       <Route path="/expenses" component={Expenses} />
