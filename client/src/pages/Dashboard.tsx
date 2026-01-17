@@ -171,8 +171,8 @@ export default function Dashboard() {
                     ) : stats?.recentPayments?.length === 0 ? (
                       <TableRow><TableCell colSpan={4} className="text-center h-24">No recent payments</TableCell></TableRow>
                     ) : (
-                      stats?.recentPayments?.map((payment) => {
-                        const store = stats?.stores?.find(s => s.id === payment.storeId);
+                      stats?.recentPayments?.map((payment: any) => {
+                        const store = stats?.stores?.find((s: any) => s.id === payment.storeId);
                         const expected = store ? Number(store.monthlyRent) : 0;
                         const paid = Number(payment.amount);
                         const remaining = Math.max(0, expected - paid);

@@ -149,6 +149,7 @@ export class DatabaseStorage implements IStorage {
 
   // Stats
   async getDashboardStats(): Promise<DashboardStats> {
+    const allStores = await this.getStores();
     const [totalStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores);
     const [activeStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores).where(eq(stores.isActive, true));
     
@@ -180,7 +181,7 @@ export class DatabaseStorage implements IStorage {
       expectedMonthlyRent: expectedRent,
       collectionPercentage: Math.round(collectionPercentage),
       recentPayments,
-      stores: [...stores]
+      stores: allStores
     };
   }
 }
