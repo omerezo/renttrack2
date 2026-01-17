@@ -126,7 +126,10 @@ export default function Distributions() {
   };
 
   const handlePrintMonthlyReport = () => {
-    if (!distributions || distributions.length === 0) return;
+    if (!distributions || distributions.length === 0) {
+      toast({ title: t("error"), description: t("no_records"), variant: "destructive" });
+      return;
+    }
     
     const dist = distributions.find(d => d.month === reportMonth && d.year.toString() === reportYear);
     if (!dist) {
@@ -179,7 +182,10 @@ export default function Distributions() {
   };
 
   const handlePrintAnnual = () => {
-    if (!distributions || distributions.length === 0) return;
+    if (!distributions || distributions.length === 0) {
+      toast({ title: t("error"), description: t("no_records"), variant: "destructive" });
+      return;
+    }
     
     const yearInt = parseInt(reportYear);
     const yearDistributions = distributions.filter(d => d.year === yearInt);
@@ -193,7 +199,8 @@ export default function Distributions() {
     
     const yearlyBreakdown: Record<string, { amount: number, percentage: number }> = {};
     yearDistributions.forEach(d => {
-      (d.distributionData as any[]).forEach(item => {
+      const data = Array.isArray(d.distributionData) ? d.distributionData : [];
+      data.forEach((item: any) => {
         if (!yearlyBreakdown[item.name]) {
           yearlyBreakdown[item.name] = { amount: 0, percentage: Number(item.percentage) };
         }
@@ -240,10 +247,6 @@ export default function Distributions() {
     `);
     printWindow.document.close();
     printWindow.print();
-  };
-
-  const handlePrint = () => {
-    window.print();
   };
 
   return (
