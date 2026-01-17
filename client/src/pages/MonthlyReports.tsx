@@ -6,11 +6,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 export default function MonthlyReports() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [month, setMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
   const [year, setYear] = useState<string>(new Date().getFullYear().toString());
   
@@ -31,6 +33,45 @@ export default function MonthlyReports() {
   const totalCollected = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
   const totalExpected = stores?.reduce((sum, s) => sum + Number(s.monthlyRent), 0) || 0;
   const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
+
+  const exportToPDF = () => {
+    const doc = new jsPDF();
+    const isRtl = i18n.language === 'ar';
+    
+    // Header
+    doc.setFontSize(18);
+    doc.text(t("monthly_report"), 105, 15, { align: 'center' });
+    doc.setFontSize(12);
+    doc.text(`${t("month")}: ${t(month.toLowerCase())} ${year}`, 105, 22, { align: 'center' });
+
+    // Summary
+    doc.setFontSize(10);
+    doc.text(`${t("total_collected")}: $${totalCollected.toLocaleString()}`, 20, 35);
+    doc.text(`${t("expected_revenue")}: $${totalExpected.toLocaleString()}`, 20, 42);
+    doc.text(`${t("collection_rate")}: ${collectionRate.toFixed(1)}%`, 20, 49);
+
+    const tableData = stores?.map(store => {
+      const p = paymentMap.get(store.id);
+      return [
+        store.name,
+        store.tenantName,
+        `$${Number(store.monthlyRent).toLocaleString()}`,
+        p ? `$${Number(p.amount).toLocaleString()}` : "-",
+        p ? (Number(p.amount) < Number(store.monthlyRent) ? t("partial") : t("paid")) : t("unpaid"),
+        p?.paymentMethod || "-"
+      ];
+    }) || [];
+
+    autoTable(doc, {
+      startY: 55,
+      head: [[t("stores"), t("tenant"), t("expected_rent"), t("paid_amount"), t("status"), t("method")]],
+      body: tableData,
+      theme: 'grid',
+      headStyles: { fillColor: [59, 130, 246] }
+    });
+
+    doc.save(`Report_${month}_${year}.pdf`);
+  };
 
   return (
     <Layout>
@@ -54,9 +95,12 @@ export default function MonthlyReports() {
               <SelectContent>
                 <SelectItem value="2024">2024</SelectItem>
                 <SelectItem value="2025">2025</SelectItem>
+                <SelectItem value="2026">2026</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline">{t("export_pdf")}</Button>
+            <Button variant="outline" onClick={exportToPDF}>
+              <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
+            </Button>
           </div>
         </div>
 
@@ -115,7 +159,7 @@ export default function MonthlyReports() {
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {isPaid ? payment.paymentMethod : "-"}
+                      {isPaid ? t(payment.paymentMethod.toLowerCase().replace(" ", "_")) : "-"}
                     </TableCell>
                   </TableRow>
                 );
