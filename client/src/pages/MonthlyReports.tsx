@@ -35,6 +35,7 @@ export default function MonthlyReports() {
 
   const totalCollected = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
   const totalExpected = activeStores?.reduce((sum, s) => sum + Number(s.monthlyRent), 0) || 0;
+  const totalRemaining = Math.max(0, totalExpected - totalCollected);
   const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
 
   const handlePrint = () => {
@@ -82,7 +83,7 @@ export default function MonthlyReports() {
         </div>
 
         {/* Summary Banner */}
-        <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 grid grid-cols-3 gap-8 print:border-none print:bg-white print:p-0 print:mb-8">
+        <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 grid grid-cols-4 gap-4 print:border-none print:bg-white print:p-0 print:mb-8">
           <div>
             <p className="text-sm font-medium text-muted-foreground print:text-black">{t("total_collected")}</p>
             <p className="text-2xl font-bold text-primary print:text-black">{totalCollected.toLocaleString()}</p>
@@ -90,6 +91,10 @@ export default function MonthlyReports() {
           <div>
              <p className="text-sm font-medium text-muted-foreground print:text-black">{t("expected_revenue")}</p>
              <p className="text-2xl font-bold text-foreground print:text-black">{totalExpected.toLocaleString()}</p>
+          </div>
+          <div>
+             <p className="text-sm font-medium text-muted-foreground print:text-black">{t("remaining_amount")}</p>
+             <p className="text-2xl font-bold text-rose-600 print:text-black">{totalRemaining.toLocaleString()}</p>
           </div>
           <div>
              <p className="text-sm font-medium text-muted-foreground print:text-black">{t("collection_rate")}</p>
