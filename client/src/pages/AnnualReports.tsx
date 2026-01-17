@@ -68,22 +68,24 @@ export default function AnnualReports() {
     <Layout>
       <div className="space-y-8 print:m-0 print:p-0">
          <div className="flex justify-between items-center print:hidden">
-            <div>
-              <h1 className="text-3xl font-bold font-display text-foreground">{t("annual_report")}</h1>
-              <p className="text-muted-foreground mt-1">{t("yearly_performance")}</p>
-            </div>
-            <div className="flex gap-2">
-              <Select value={year} onValueChange={setYear}>
-                <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {years.map(y => (
-                    <SelectItem key={y} value={y}>{y}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button variant="outline" onClick={handlePrint}>
-                <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
-              </Button>
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 w-full">
+              <div>
+                <h1 className="text-3xl font-bold font-display text-foreground">{t("annual_report")}</h1>
+                <p className="text-muted-foreground mt-1">{t("yearly_performance")}</p>
+              </div>
+              <div className="flex gap-2">
+                <Select value={year} onValueChange={setYear}>
+                  <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {years.map(y => (
+                      <SelectItem key={y} value={y}>{y}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button variant="outline" onClick={handlePrint}>
+                  <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
+                </Button>
+              </div>
             </div>
          </div>
 
@@ -145,7 +147,7 @@ export default function AnnualReports() {
                  <TableHead className="text-center print:text-black print:font-bold">{t("annual_rent")}</TableHead>
                  <TableHead className="text-center print:text-black print:font-bold">{t("paid_amount")}</TableHead>
                  <TableHead className="text-center print:text-black print:font-bold">{t("remaining_amount")}</TableHead>
-                 <TableHead className="text-center print:text-black print:font-bold">Status</TableHead>
+                 <TableHead className="text-center print:text-black print:font-bold">{t("status")}</TableHead>
                </TableRow>
              </TableHeader>
              <TableBody>

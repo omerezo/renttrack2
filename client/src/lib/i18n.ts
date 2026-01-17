@@ -15,6 +15,7 @@ i18n
         translation: {
           "dashboard": "Dashboard",
           "monthly_reports": "Monthly Reports",
+          "annual_report": "Annual Report",
           "annual_reports": "Annual Reports",
           "printed_on": "Printed on",
           "annual_rent": "Annual Rent",
@@ -134,6 +135,7 @@ i18n
         translation: {
           "dashboard": "لوحة المعلومات",
           "monthly_reports": "التقارير الشهرية",
+          "annual_report": "التقرير السنوي",
           "annual_reports": "التقارير السنوية",
           "printed_on": "تمت الطباعة في",
           "annual_rent": "الإيجار السنوي",
