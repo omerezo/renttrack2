@@ -23,14 +23,21 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { PaymentForm } from "@/components/PaymentForm";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function Dashboard() {
-  const { data: stats, isLoading } = useDashboardStats();
+  const { data: stats, isLoading, refetch } = useDashboardStats();
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
+
+  // Refetch when the component mounts or when redirected to it
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
 
   // Mock data for the chart - in a real app this would come from the API stats
   const chartData = [
