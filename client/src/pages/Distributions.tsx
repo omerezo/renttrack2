@@ -24,6 +24,7 @@ export default function Distributions() {
   
   const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [manualAmount, setManualAmount] = useState<string>("");
   const [showCalculator, setShowCalculator] = useState(false);
 
   const months = [
@@ -31,30 +32,49 @@ export default function Distributions() {
     'July','August','September','October','November','December'
   ];
 
-  // In a real app, calculate based on selected month's actual total from API
-  const totalCollected = stats?.totalCollectedThisMonth || 0; 
-  
+  const totalToDistribute = manualAmount ? Number(manualAmount) : (stats?.totalCollectedThisMonth || 0);
+
+  const STAKEHOLDERS_CONFIG = [
+    { name: "رعاية الوقف", percentage: 5 },
+    { name: "ابراهيم محمد حسن", percentage: 7.059970238 },
+    { name: "عبدالرحمن محمد حسن", percentage: 7.059970238 },
+    { name: "النور محمد حسن", percentage: 7.059970238 },
+    { name: "صالح محمد حسن", percentage: 7.059970238 },
+    { name: "زيادة محمد حسن", percentage: 7.059970238 },
+    { name: "زينب محمد حسن", percentage: 3.529985119 },
+    { name: "امنة محمد حسن", percentage: 3.529985119 },
+    { name: "عائشة محمد حسن", percentage: 3.529985119 },
+    { name: "نور محمد حسن", percentage: 3.529985119 },
+    { name: "صالح حسن سوارالدهب", percentage: 2.009702381 },
+    { name: "جارة حسن سوارالدهب", percentage: 1.00485119 },
+    { name: "مريم حسن سوارالدهب", percentage: 1.00485119 },
+    { name: "بتول حجازي", percentage: 0.2512127976 },
+    { name: "شمس الدين سيدأحمد", percentage: 0.9272395833 },
+    { name: "محمد زيادة", percentage: 0.3386071429 },
+    { name: "بابكر زيادة", percentage: 0.3386071429 },
+    { name: "علوية", percentage: 0.1693035714 },
+    { name: "وقف المركز االسالمي", percentage: 19.76791667 },
+    { name: "وقف مسجد االبيض", percentage: 14.8259375 },
+    { name: "وقف مسجد ود نباوي", percentage: 4.941979167 }
+  ];
+
   const handleCalculate = () => {
-    if (!shareholders || shareholders.length === 0) {
-      toast({ title: "Error", description: "No shareholders found", variant: "destructive" });
-      return;
-    }
-    
-    const distributionData = shareholders.map(s => ({
+    const distributionData = STAKEHOLDERS_CONFIG.map(s => ({
       name: s.name,
-      percentage: Number(s.sharePercentage),
-      amount: totalCollected * (Number(s.sharePercentage) / 100)
+      percentage: s.percentage,
+      amount: totalToDistribute * (s.percentage / 100)
     }));
     
     createDistribution({
       month: selectedMonth,
       year: selectedYear,
-      totalCollected: totalCollected.toString(),
+      totalCollected: totalToDistribute.toString(),
       distributionData: distributionData,
     }, {
       onSuccess: () => {
-        toast({ title: "Success", description: "Distribution calculated and saved" });
+        toast({ title: t("success"), description: "Distribution calculated and saved" });
         setShowCalculator(false);
+        setManualAmount("");
       }
     });
   };
@@ -80,15 +100,13 @@ export default function Distributions() {
                
                <div className="grid grid-cols-2 gap-4">
                  <div className="space-y-2">
-                   <label className="text-sm font-medium">{t("month")}</label>
-                   <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                     <SelectTrigger><SelectValue /></SelectTrigger>
-                     <SelectContent>
-                       {months.map(m => (
-                         <SelectItem key={m} value={m}>{t(m.toLowerCase())}</SelectItem>
-                       ))}
-                     </SelectContent>
-                   </Select>
+                   <label className="text-sm font-medium">{t("manual_amount")} ({t("optional")})</label>
+                   <Input 
+                     type="number" 
+                     placeholder={stats?.totalCollectedThisMonth?.toString()} 
+                     value={manualAmount} 
+                     onChange={e => setManualAmount(e.target.value)} 
+                   />
                  </div>
                  <div className="space-y-2">
                    <label className="text-sm font-medium">{t("year")}</label>
@@ -97,16 +115,16 @@ export default function Distributions() {
                </div>
 
                <div className="bg-muted p-4 rounded-lg flex justify-between items-center">
-                 <span className="font-medium">{t("total_collected")}</span>
-                 <span className="text-2xl font-bold font-display">${totalCollected.toLocaleString()}</span>
+                 <span className="font-medium">{t("total_to_distribute")}</span>
+                 <span className="text-2xl font-bold font-display">{totalToDistribute.toLocaleString()}</span>
                </div>
 
-               <div className="space-y-3">
+               <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2">
                  <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">{t("projected_split")}</h4>
-                 {shareholders?.map(s => (
-                   <div key={s.id} className="flex justify-between text-sm">
-                     <span>{s.name} ({s.sharePercentage}%)</span>
-                     <span className="font-semibold">${(totalCollected * (Number(s.sharePercentage)/100)).toLocaleString()}</span>
+                 {STAKEHOLDERS_CONFIG.map((s, idx) => (
+                   <div key={idx} className="flex justify-between text-sm border-b border-border/50 pb-1">
+                     <span className="font-arabic">{s.name} ({s.percentage.toFixed(2)}%)</span>
+                     <span className="font-semibold">{(totalToDistribute * (s.percentage/100)).toLocaleString()}</span>
                    </div>
                  ))}
                </div>
@@ -135,12 +153,12 @@ export default function Distributions() {
                 {distributions?.map(d => (
                   <TableRow key={d.id}>
                     <TableCell className="font-medium">{t(d.month.toLowerCase())} {d.year}</TableCell>
-                    <TableCell className="font-bold text-primary">${Number(d.totalCollected).toLocaleString()}</TableCell>
+                    <TableCell className="font-bold text-primary">{Number(d.totalCollected).toLocaleString()}</TableCell>
                     <TableCell>
-                      <div className="flex gap-2 text-xs">
+                      <div className="flex flex-wrap gap-2 text-[10px]">
                         {(d.distributionData as any[]).map((item, i) => (
-                           <div key={i} className="bg-muted px-2 py-1 rounded">
-                             <span className="font-semibold">{item.name}:</span> ${Number(item.amount).toLocaleString()}
+                           <div key={i} className="bg-muted px-2 py-1 rounded whitespace-nowrap">
+                             <span className="font-semibold font-arabic">{item.name}:</span> {Number(item.amount).toLocaleString()}
                            </div>
                         ))}
                       </div>
