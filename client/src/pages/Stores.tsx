@@ -38,6 +38,11 @@ export default function Stores() {
   const toggleStatus = (store: Store) => {
     updateStore({
       id: store.id,
+      storeId: store.storeId,
+      name: store.name,
+      location: store.location,
+      tenantName: store.tenantName,
+      monthlyRent: store.monthlyRent,
       isActive: !store.isActive
     }, {
       onSuccess: () => {
@@ -150,12 +155,14 @@ function StoreForm({ initialData, onSuccess }: { initialData?: Store, onSuccess:
     defaultValues: initialData ? {
       storeId: initialData.storeId,
       name: initialData.name,
+      location: initialData.location,
       tenantName: initialData.tenantName,
       monthlyRent: initialData.monthlyRent,
       isActive: initialData.isActive,
     } : {
       storeId: "",
       name: "",
+      location: "Default",
       tenantName: "",
       monthlyRent: "",
       isActive: true,
@@ -167,15 +174,21 @@ function StoreForm({ initialData, onSuccess }: { initialData?: Store, onSuccess:
     if (initialData) {
       update({ id: initialData.id, ...payload }, {
         onSuccess: () => {
-          toast({ title: t("success"), description: t("store_updated") });
+          toast({ title: t("updated"), description: t("store_updated_desc") });
           onSuccess();
+        },
+        onError: (err) => {
+          toast({ title: "Error", description: err.message, variant: "destructive" });
         }
       });
     } else {
       create(payload, {
         onSuccess: () => {
-          toast({ title: t("success"), description: t("store_created") });
+          toast({ title: t("created"), description: t("store_created_desc") });
           onSuccess();
+        },
+        onError: (err) => {
+          toast({ title: "Error", description: err.message, variant: "destructive" });
         }
       });
     }
@@ -190,7 +203,7 @@ function StoreForm({ initialData, onSuccess }: { initialData?: Store, onSuccess:
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t("store_id")}</FormLabel>
-              <FormControl><Input placeholder="STORE-001" {...field} /></FormControl>
+              <FormControl><Input placeholder="E01" {...field} value={field.value ?? ""} /></FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -201,7 +214,7 @@ function StoreForm({ initialData, onSuccess }: { initialData?: Store, onSuccess:
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t("store_name")}</FormLabel>
-              <FormControl><Input {...field} /></FormControl>
+              <FormControl><Input {...field} value={field.value ?? ""} /></FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -212,7 +225,7 @@ function StoreForm({ initialData, onSuccess }: { initialData?: Store, onSuccess:
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t("tenant_name")}</FormLabel>
-              <FormControl><Input {...field} /></FormControl>
+              <FormControl><Input {...field} value={field.value ?? ""} /></FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -223,7 +236,7 @@ function StoreForm({ initialData, onSuccess }: { initialData?: Store, onSuccess:
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t("monthly_rent")}</FormLabel>
-              <FormControl><Input type="number" {...field} /></FormControl>
+              <FormControl><Input type="number" {...field} value={field.value ?? ""} /></FormControl>
               <FormMessage />
             </FormItem>
           )}

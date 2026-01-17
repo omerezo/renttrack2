@@ -11,6 +11,7 @@ export * from "./models/auth";
 
 export const stores = pgTable("stores", {
   id: serial("id").primaryKey(),
+  storeId: text("store_id").notNull(),
   name: text("name").notNull(),
   location: text("location").notNull(),
   tenantName: text("tenant_name").notNull(),
