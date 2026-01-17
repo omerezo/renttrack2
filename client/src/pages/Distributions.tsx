@@ -125,6 +125,109 @@ export default function Distributions() {
     printWindow.print();
   };
 
+  const handlePrintHistory = (d: any) => {
+    const isArabic = i18nInstance.language === 'ar';
+    const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>${t("distribution_report")}</title>
+          <style>
+            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; }
+            .header { text-align: center; border-bottom: 1px solid #ccc; margin-bottom: 20px; padding-bottom: 10px; }
+            .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 10px; }
+            .item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #eee; }
+            .total { font-size: 1.2em; font-weight: bold; margin-top: 10px; }
+            .timestamp { font-size: 0.8em; color: #666; margin-top: 20px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>${t("app_title")}</h1>
+            <h2>${t("distribution_report")} - ${t(d.month.toLowerCase())} ${d.year}</h2>
+          </div>
+          <div class="total">${t("total_distributed")}: ${Number(d.totalCollected).toLocaleString()}</div>
+          <div class="grid">
+            ${(d.distributionData as any[]).map(s => `
+              <div class="item">
+                <span>${s.name} (${Number(s.percentage).toFixed(2)}%)</span>
+                <span>${Number(s.amount).toLocaleString()}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="timestamp">${t("printed_on")}: ${timestamp}</div>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
+  const handlePrintAnnual = () => {
+    if (!distributions || distributions.length === 0) return;
+    
+    // Aggregate all distributions for the selected year
+    const yearDistributions = distributions.filter(d => d.year === selectedYear);
+    if (yearDistributions.length === 0) return;
+
+    const totalYearly = yearDistributions.reduce((sum, d) => sum + Number(d.totalCollected), 0);
+    
+    // Aggregate by stakeholder
+    const yearlyBreakdown: Record<string, { amount: number, percentage: number }> = {};
+    yearDistributions.forEach(d => {
+      (d.distributionData as any[]).forEach(item => {
+        if (!yearlyBreakdown[item.name]) {
+          yearlyBreakdown[item.name] = { amount: 0, percentage: item.percentage };
+        }
+        yearlyBreakdown[item.name].amount += Number(item.amount);
+      });
+    });
+
+    const isArabic = i18nInstance.language === 'ar';
+    const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>${t("annual_distribution_report")}</title>
+          <style>
+            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; }
+            .header { text-align: center; border-bottom: 1px solid #ccc; margin-bottom: 20px; padding-bottom: 10px; }
+            .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 10px; }
+            .item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #eee; }
+            .total { font-size: 1.2em; font-weight: bold; margin-top: 10px; }
+            .timestamp { font-size: 0.8em; color: #666; margin-top: 20px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>${t("app_title")}</h1>
+            <h2>${t("annual_distribution_report")} - ${selectedYear}</h2>
+          </div>
+          <div class="total">${t("total_distributed")}: ${totalYearly.toLocaleString()}</div>
+          <div class="grid">
+            ${Object.entries(yearlyBreakdown).map(([name, data]) => `
+              <div class="item">
+                <span>${name} (${Number(data.percentage).toFixed(2)}%)</span>
+                <span>${data.amount.toLocaleString()}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="timestamp">${t("printed_on")}: ${timestamp}</div>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
   const handlePrint = () => {
     window.print();
   };
@@ -138,6 +241,9 @@ export default function Distributions() {
             <p className="text-muted-foreground mt-1">{t("distributions_desc")}</p>
           </div>
           <div className="flex gap-2">
+            <Button variant="outline" onClick={handlePrintAnnual}>
+              <Download className="mr-2 h-4 w-4" /> {t("annual_report")}
+            </Button>
             <Button variant="outline" onClick={handlePrint}>
               <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
             </Button>
@@ -230,7 +336,7 @@ export default function Distributions() {
                   <TableHead>{t("period")}</TableHead>
                   <TableHead>{t("total_distributed")}</TableHead>
                   <TableHead>{t("breakdown")}</TableHead>
-                  <TableHead className="text-right">{t("date_created")}</TableHead>
+                  <TableHead className="text-right">{t("actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -247,8 +353,10 @@ export default function Distributions() {
                         ))}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground text-xs">
-                      {format(new Date(d.createdAt!), 'MMM d, yyyy')}
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => handlePrintHistory(d)}>
+                        <Download className="h-4 w-4" />
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
