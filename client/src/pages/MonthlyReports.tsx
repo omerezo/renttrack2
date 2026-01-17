@@ -6,14 +6,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export default function MonthlyReports() {
-  const [month, setMonth] = useState<string>(new Date().toLocaleString('default', { month: 'long' }));
+  const { t } = useTranslation();
+  const [month, setMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
   const [year, setYear] = useState<string>(new Date().getFullYear().toString());
   
   const { data: stores } = useStores();
   const { data: payments } = usePayments({ month, year });
+
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June', 
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
 
   // Compute status map
   const paymentMap = new Map();
@@ -30,15 +37,15 @@ export default function MonthlyReports() {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold font-display text-foreground">Monthly Report</h1>
-            <p className="text-muted-foreground mt-1">Detailed breakdown for {month} {year}</p>
+            <h1 className="text-3xl font-bold font-display text-foreground">{t("monthly_report")}</h1>
+            <p className="text-muted-foreground mt-1">{t("detailed_breakdown")} {t(month.toLowerCase())} {year}</p>
           </div>
           <div className="flex gap-2">
             <Select value={month} onValueChange={setMonth}>
               <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(m => (
-                  <SelectItem key={m} value={m}>{m}</SelectItem>
+                {months.map(m => (
+                  <SelectItem key={m} value={m}>{t(m.toLowerCase())}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -49,25 +56,25 @@ export default function MonthlyReports() {
                 <SelectItem value="2025">2025</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline">Export PDF</Button>
+            <Button variant="outline">{t("export_pdf")}</Button>
           </div>
         </div>
 
         {/* Summary Banner */}
         <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 grid grid-cols-3 gap-8">
           <div>
-            <p className="text-sm font-medium text-muted-foreground">Total Collected</p>
+            <p className="text-sm font-medium text-muted-foreground">{t("total_collected")}</p>
             <p className="text-2xl font-bold text-primary">${totalCollected.toLocaleString()}</p>
           </div>
           <div>
-             <p className="text-sm font-medium text-muted-foreground">Expected Revenue</p>
+             <p className="text-sm font-medium text-muted-foreground">{t("expected_revenue")}</p>
              <p className="text-2xl font-bold text-foreground">${totalExpected.toLocaleString()}</p>
           </div>
           <div>
-             <p className="text-sm font-medium text-muted-foreground">Collection Rate</p>
+             <p className="text-sm font-medium text-muted-foreground">{t("collection_rate")}</p>
              <div className="flex items-center gap-2">
                <p className="text-2xl font-bold text-foreground">{collectionRate.toFixed(1)}%</p>
-               {collectionRate >= 100 ? <CheckCircle2 className="text-emerald-500" /> : <div className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full">Pending</div>}
+               {collectionRate >= 100 ? <CheckCircle2 className="text-emerald-500" /> : <div className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full">{t("pending")}</div>}
              </div>
           </div>
         </div>
@@ -76,12 +83,12 @@ export default function MonthlyReports() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
-                <TableHead>Store</TableHead>
-                <TableHead>Tenant</TableHead>
-                <TableHead>Expected Rent</TableHead>
-                <TableHead>Paid Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Method</TableHead>
+                <TableHead>{t("stores")}</TableHead>
+                <TableHead>{t("tenant")}</TableHead>
+                <TableHead>{t("expected_rent")}</TableHead>
+                <TableHead>{t("paid_amount")}</TableHead>
+                <TableHead>{t("status")}</TableHead>
+                <TableHead>{t("method")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -101,10 +108,10 @@ export default function MonthlyReports() {
                     <TableCell>
                       {isPaid ? (
                         <Badge variant={isPartial ? "secondary" : "default"} className={isPartial ? "bg-yellow-100 text-yellow-800" : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"}>
-                          {isPartial ? "Partial" : "Paid"}
+                          {isPartial ? t("partial") : t("paid")}
                         </Badge>
                       ) : (
-                        <Badge variant="destructive" className="bg-rose-100 text-rose-800 hover:bg-rose-200 border-none">Unpaid</Badge>
+                        <Badge variant="destructive" className="bg-rose-100 text-rose-800 hover:bg-rose-200 border-none">{t("unpaid")}</Badge>
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">

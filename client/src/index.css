@@ -74,10 +74,16 @@
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
   }
+
+  [dir="rtl"], [dir="rtl"] * {
+    font-family: 'Cairo', sans-serif !important;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     @apply font-semibold tracking-tight;

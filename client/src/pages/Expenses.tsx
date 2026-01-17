@@ -14,8 +14,10 @@ import { Loader2, Plus, Trash2, Wallet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { format } from "date-fns";
+import { useTranslation } from "react-i18next";
 
 export default function Expenses() {
+  const { t } = useTranslation();
   const { data: expenses, isLoading } = useExpenses();
   const [isAddOpen, setIsAddOpen] = useState(false);
 
@@ -28,12 +30,12 @@ export default function Expenses() {
       <div className="space-y-8">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold font-display text-foreground">Expense Wallet</h1>
-            <p className="text-muted-foreground mt-1">Manage operational funds and expenses.</p>
+            <h1 className="text-3xl font-bold font-display text-foreground">{t("expense_wallet")}</h1>
+            <p className="text-muted-foreground mt-1">{t("operational_funds")}</p>
           </div>
           <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
-              <Button size="lg"><Plus className="mr-2 h-4 w-4" /> Add Record</Button>
+              <Button size="lg"><Plus className="mr-2 h-4 w-4" /> {t("add_record")}</Button>
             </DialogTrigger>
             <DialogContent>
               <ExpenseForm onSuccess={() => setIsAddOpen(false)} />
@@ -48,28 +50,28 @@ export default function Expenses() {
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-white/10 rounded-xl"><Wallet size={24} /></div>
                 <div>
-                  <p className="text-sm opacity-80 font-medium">Available Balance</p>
+                  <p className="text-sm opacity-80 font-medium">{t("available_balance")}</p>
                   <h3 className="text-3xl font-bold tracking-tight">${balance.toLocaleString()}</h3>
                 </div>
               </div>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Total Allocated</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("total_allocated")}</CardTitle></CardHeader>
             <CardContent><div className="text-2xl font-bold text-emerald-600">+${totalAllocated.toLocaleString()}</div></CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Total Consumed</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("total_consumed")}</CardTitle></CardHeader>
             <CardContent><div className="text-2xl font-bold text-rose-600">-${totalConsumed.toLocaleString()}</div></CardContent>
           </Card>
         </div>
 
         {/* List */}
         <div className="bg-card rounded-xl border border-border shadow-sm">
-          <div className="p-6 border-b border-border"><h3 className="font-semibold text-lg">Transaction History</h3></div>
+          <div className="p-6 border-b border-border"><h3 className="font-semibold text-lg">{t("transaction_history")}</h3></div>
           <div className="divide-y divide-border">
-            {isLoading ? <div className="p-6 text-center">Loading...</div> : 
-             expenses?.length === 0 ? <div className="p-6 text-center text-muted-foreground">No records found.</div> :
+            {isLoading ? <div className="p-6 text-center">{t("loading")}</div> : 
+             expenses?.length === 0 ? <div className="p-6 text-center text-muted-foreground">{t("no_records")}</div> :
              expenses?.map((expense) => (
                <div key={expense.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
                  <div className="flex items-center gap-4">
@@ -98,6 +100,7 @@ export default function Expenses() {
 }
 
 function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
+  const { t } = useTranslation();
   const { mutate, isPending } = useCreateExpense();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -130,7 +133,7 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>{t("description")}</FormLabel>
               <FormControl><Input {...field} /></FormControl>
               <FormMessage />
             </FormItem>
@@ -142,7 +145,7 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
             name="amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Amount</FormLabel>
+                <FormLabel>{t("amount")}</FormLabel>
                 <FormControl><Input type="number" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
@@ -153,7 +156,7 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
             name="status"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Type</FormLabel>
+                <FormLabel>{t("type")}</FormLabel>
                 <FormControl>
                   <select {...field} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                     <option value="consumed">Expense (Consumed)</option>
@@ -166,7 +169,7 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
           />
         </div>
         <Button type="submit" className="w-full" disabled={isPending}>
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save Record
+          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {t("save_record")}
         </Button>
       </form>
     </Form>
