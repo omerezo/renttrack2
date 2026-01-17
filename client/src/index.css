@@ -86,12 +86,22 @@
     nav,
     aside,
     header:not(.print-show),
-    button:not(.print-show) {
+    button:not(.print-show),
+    .sidebar-container {
       display: none !important;
     }
     
     body {
       background-color: white !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    main {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      position: static !important;
     }
 
     .print-m-0 { margin: 0 !important; }

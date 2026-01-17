@@ -42,7 +42,7 @@ export function Sidebar() {
 
   return (
     <div className={cn(
-      "h-screen w-64 bg-card border-r border-border flex flex-col fixed top-0 z-10 shadow-sm",
+      "h-screen w-64 bg-card border-r border-border flex flex-col fixed top-0 z-10 shadow-sm print:hidden",
       i18n.language === "ar" ? "right-0 border-l" : "left-0 border-r"
     )}>
       <div className="p-6 border-b border-border/50">

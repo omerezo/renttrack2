@@ -76,34 +76,34 @@ export default function MonthlyReports() {
         </div>
 
         {/* Summary Banner */}
-        <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 grid grid-cols-3 gap-8">
+        <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 grid grid-cols-3 gap-8 print:border-none print:bg-white print:p-0 print:mb-8">
           <div>
-            <p className="text-sm font-medium text-muted-foreground">{t("total_collected")}</p>
-            <p className="text-2xl font-bold text-primary">${totalCollected.toLocaleString()}</p>
+            <p className="text-sm font-medium text-muted-foreground print:text-black">{t("total_collected")}</p>
+            <p className="text-2xl font-bold text-primary print:text-black">${totalCollected.toLocaleString()}</p>
           </div>
           <div>
-             <p className="text-sm font-medium text-muted-foreground">{t("expected_revenue")}</p>
-             <p className="text-2xl font-bold text-foreground">${totalExpected.toLocaleString()}</p>
+             <p className="text-sm font-medium text-muted-foreground print:text-black">{t("expected_revenue")}</p>
+             <p className="text-2xl font-bold text-foreground print:text-black">${totalExpected.toLocaleString()}</p>
           </div>
           <div>
-             <p className="text-sm font-medium text-muted-foreground">{t("collection_rate")}</p>
+             <p className="text-sm font-medium text-muted-foreground print:text-black">{t("collection_rate")}</p>
              <div className="flex items-center gap-2">
-               <p className="text-2xl font-bold text-foreground">{collectionRate.toFixed(1)}%</p>
-               {collectionRate >= 100 ? <CheckCircle2 className="text-emerald-500" /> : <div className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full">{t("pending")}</div>}
+               <p className="text-2xl font-bold text-foreground print:text-black">{collectionRate.toFixed(1)}%</p>
+               {collectionRate >= 100 ? <CheckCircle2 className="text-emerald-500 print:hidden" /> : <div className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full print:bg-transparent print:p-0 print:text-black">{t("pending")}</div>}
              </div>
           </div>
         </div>
 
-        <div className="border border-border rounded-xl overflow-hidden shadow-sm">
-          <Table>
+        <div className="border border-border rounded-xl overflow-hidden shadow-sm print:border-none print:shadow-none">
+          <Table className="print:text-sm">
             <TableHeader>
-              <TableRow className="bg-muted/50">
-                <TableHead>{t("stores")}</TableHead>
-                <TableHead>{t("tenant")}</TableHead>
-                <TableHead>{t("expected_rent")}</TableHead>
-                <TableHead>{t("paid_amount")}</TableHead>
-                <TableHead>{t("status")}</TableHead>
-                <TableHead>{t("method")}</TableHead>
+              <TableRow className="bg-muted/50 print:bg-gray-100">
+                <TableHead className="print:text-black print:font-bold">{t("stores")}</TableHead>
+                <TableHead className="print:text-black print:font-bold">{t("tenant")}</TableHead>
+                <TableHead className="print:text-black print:font-bold">{t("expected_rent")}</TableHead>
+                <TableHead className="print:text-black print:font-bold">{t("paid_amount")}</TableHead>
+                <TableHead className="print:text-black print:font-bold">{t("status")}</TableHead>
+                <TableHead className="print:text-black print:font-bold">{t("method")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -113,23 +113,23 @@ export default function MonthlyReports() {
                 const isPartial = isPaid && Number(payment.amount) < Number(store.monthlyRent);
 
                 return (
-                  <TableRow key={store.id} className={!isPaid ? "bg-red-50/30" : ""}>
-                    <TableCell className="font-medium">{store.name}</TableCell>
-                    <TableCell>{store.tenantName}</TableCell>
-                    <TableCell>${Number(store.monthlyRent).toLocaleString()}</TableCell>
-                    <TableCell className={isPaid ? "font-semibold" : "text-muted-foreground"}>
+                  <TableRow key={store.id} className={cn(!isPaid ? "bg-red-50/30" : "", "print:bg-transparent")}>
+                    <TableCell className="font-medium print:text-black">{store.name}</TableCell>
+                    <TableCell className="print:text-black">{store.tenantName}</TableCell>
+                    <TableCell className="print:text-black">${Number(store.monthlyRent).toLocaleString()}</TableCell>
+                    <TableCell className={cn(isPaid ? "font-semibold" : "text-muted-foreground", "print:text-black")}>
                       {isPaid ? `$${Number(payment.amount).toLocaleString()}` : "-"}
                     </TableCell>
                     <TableCell>
                       {isPaid ? (
-                        <Badge variant={isPartial ? "secondary" : "default"} className={isPartial ? "bg-yellow-100 text-yellow-800" : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"}>
+                        <Badge variant={isPartial ? "secondary" : "default"} className={cn(isPartial ? "bg-yellow-100 text-yellow-800" : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200", "print:bg-transparent print:p-0 print:text-black print:border-none")}>
                           {isPartial ? t("partial") : t("paid")}
                         </Badge>
                       ) : (
-                        <Badge variant="destructive" className="bg-rose-100 text-rose-800 hover:bg-rose-200 border-none">{t("unpaid")}</Badge>
+                        <Badge variant="destructive" className="bg-rose-100 text-rose-800 hover:bg-rose-200 border-none print:bg-transparent print:p-0 print:text-black">{t("unpaid")}</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="text-sm text-muted-foreground print:text-black">
                       {isPaid ? t(payment.paymentMethod.toLowerCase().replace(/\s+/g, "_")) : "-"}
                     </TableCell>
                   </TableRow>
