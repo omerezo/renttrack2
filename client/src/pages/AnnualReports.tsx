@@ -1,19 +1,26 @@
 import { Layout } from "@/components/Layout";
 import { useState } from "react";
 import { usePayments } from "@/hooks/use-payments";
+import { useStores } from "@/hooks/use-stores";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { useTranslation } from "react-i18next";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export default function AnnualReports() {
   const { t, i18n } = useTranslation();
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState<string>(currentYear.toString());
+  
+  const { data: stores } = useStores();
   const { data: payments } = usePayments({ year });
 
+  const activeStores = stores?.filter(s => s.isActive) || [];
   const years = Array.from({ length: 5 }, (_, i) => (currentYear - 2 + i).toString());
 
   const months = [
@@ -21,7 +28,7 @@ export default function AnnualReports() {
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
-  // Aggregate by month
+  // Aggregate by month for chart
   const monthlyData = new Array(12).fill(0).map((_, i) => {
     const monthName = months[i];
     const total = payments
@@ -32,6 +39,26 @@ export default function AnnualReports() {
   });
 
   const grandTotal = monthlyData.reduce((sum, m) => sum + m.total, 0);
+
+  // Aggregate by store for table
+  const storeData = activeStores.map(store => {
+    const storePayments = payments?.filter(p => p.storeId === store.id) || [];
+    const paid = storePayments.reduce((sum, p) => sum + Number(p.amount), 0);
+    const annualRent = Number(store.monthlyRent) * 12;
+    const remaining = Math.max(0, annualRent - paid);
+    
+    let status = t("unpaid");
+    if (paid >= annualRent) status = t("paid");
+    else if (paid > 0) status = t("partial");
+
+    return {
+      ...store,
+      paid,
+      annualRent,
+      remaining,
+      status
+    };
+  });
 
   const handlePrint = () => {
     window.print();
@@ -87,10 +114,10 @@ export default function AnnualReports() {
            </Card>
          </div>
 
-         <Card className="border-border shadow-sm print:border-none print:shadow-none">
+         <Card className="border-border shadow-sm print:hidden">
            <CardHeader><CardTitle>{t("monthly_breakdown")}</CardTitle></CardHeader>
            <CardContent>
-             <div className="h-[400px] w-full print:h-[300px]">
+             <div className="h-[400px] w-full">
                <ResponsiveContainer width="100%" height="100%">
                  <BarChart data={monthlyData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
@@ -106,6 +133,47 @@ export default function AnnualReports() {
              </div>
            </CardContent>
          </Card>
+
+         <div className="border border-border rounded-xl overflow-hidden shadow-sm print:border-none print:shadow-none">
+           <Table className="print:text-xs">
+             <TableHeader>
+               <TableRow className="bg-muted/50 print:bg-gray-100">
+                 <TableHead className="text-center print:text-black print:font-bold">{t("store_id")}</TableHead>
+                 <TableHead className="text-center print:text-black print:font-bold">{t("store_name")}</TableHead>
+                 <TableHead className="text-center print:text-black print:font-bold">{t("tenant_name")}</TableHead>
+                 <TableHead className="text-center print:text-black print:font-bold">{t("months_count")}</TableHead>
+                 <TableHead className="text-center print:text-black print:font-bold">{t("annual_rent")}</TableHead>
+                 <TableHead className="text-center print:text-black print:font-bold">{t("paid_amount")}</TableHead>
+                 <TableHead className="text-center print:text-black print:font-bold">{t("remaining_amount")}</TableHead>
+                 <TableHead className="text-center print:text-black print:font-bold">Status</TableHead>
+               </TableRow>
+             </TableHeader>
+             <TableBody>
+               {storeData.map((data) => (
+                 <TableRow key={data.id} className="print:bg-transparent">
+                   <TableCell className="text-center font-mono text-xs print:text-black">#{data.storeId}</TableCell>
+                   <TableCell className="text-center font-medium print:text-black">{data.name}</TableCell>
+                   <TableCell className="text-center print:text-black">{data.tenantName}</TableCell>
+                   <TableCell className="text-center print:text-black">12</TableCell>
+                   <TableCell className="text-center print:text-black">{data.annualRent.toLocaleString()}</TableCell>
+                   <TableCell className="text-center font-semibold print:text-black">{data.paid.toLocaleString()}</TableCell>
+                   <TableCell className="text-center print:text-black">{data.remaining.toLocaleString()}</TableCell>
+                   <TableCell className="text-center">
+                     <Badge 
+                       variant={data.status === t("paid") ? "default" : data.status === t("partial") ? "secondary" : "destructive"}
+                       className={cn(
+                         data.status === t("paid") ? "bg-emerald-100 text-emerald-800" : data.status === t("partial") ? "bg-yellow-100 text-yellow-800" : "bg-rose-100 text-rose-800",
+                         "print:bg-transparent print:p-0 print:text-black print:border-none"
+                       )}
+                     >
+                       {data.status}
+                     </Badge>
+                   </TableCell>
+                 </TableRow>
+               ))}
+             </TableBody>
+           </Table>
+         </div>
       </div>
     </Layout>
   );
