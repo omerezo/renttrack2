@@ -10,13 +10,13 @@ export function Layout({ children }: { children: ReactNode }) {
   const isRtl = i18n.language === "ar";
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen bg-background" dir={isRtl ? "rtl" : "ltr"}>
       <Sidebar />
       <main className={cn(
-        "flex-1 p-8 overflow-auto",
-        isRtl ? "mr-64" : "ml-64"
+        "flex-1 p-8 overflow-auto print:p-0 print:m-0",
+        isRtl ? "mr-64 print:mr-0" : "ml-64 print:ml-0"
       )}>
-        <div className="max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 print:max-w-none print:animate-none">
           {children}
         </div>
       </main>

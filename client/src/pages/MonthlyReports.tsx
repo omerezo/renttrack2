@@ -34,49 +34,14 @@ export default function MonthlyReports() {
   const totalExpected = stores?.reduce((sum, s) => sum + Number(s.monthlyRent), 0) || 0;
   const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
 
-  const exportToPDF = () => {
-    const doc = new jsPDF();
-    const isRtl = i18n.language === 'ar';
-    
-    // Header
-    doc.setFontSize(18);
-    doc.text(t("monthly_report"), 105, 15, { align: 'center' });
-    doc.setFontSize(12);
-    doc.text(`${t("month")}: ${t(month.toLowerCase())} ${year}`, 105, 22, { align: 'center' });
-
-    // Summary
-    doc.setFontSize(10);
-    doc.text(`${t("total_collected")}: $${totalCollected.toLocaleString()}`, 20, 35);
-    doc.text(`${t("expected_revenue")}: $${totalExpected.toLocaleString()}`, 20, 42);
-    doc.text(`${t("collection_rate")}: ${collectionRate.toFixed(1)}%`, 20, 49);
-
-    const tableData = stores?.map(store => {
-      const p = paymentMap.get(store.id);
-      return [
-        store.name,
-        store.tenantName,
-        `$${Number(store.monthlyRent).toLocaleString()}`,
-        p ? `$${Number(p.amount).toLocaleString()}` : "-",
-        p ? (Number(p.amount) < Number(store.monthlyRent) ? t("partial") : t("paid")) : t("unpaid"),
-        p?.paymentMethod || "-"
-      ];
-    }) || [];
-
-    autoTable(doc, {
-      startY: 55,
-      head: [[t("stores"), t("tenant"), t("expected_rent"), t("paid_amount"), t("status"), t("method")]],
-      body: tableData,
-      theme: 'grid',
-      headStyles: { fillColor: [59, 130, 246] }
-    });
-
-    doc.save(`Report_${month}_${year}.pdf`);
+  const handlePrint = () => {
+    window.print();
   };
 
   return (
     <Layout>
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="space-y-6 print:m-0 print:p-0">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden">
           <div>
             <h1 className="text-3xl font-bold font-display text-foreground">{t("monthly_report")}</h1>
             <p className="text-muted-foreground mt-1">{t("detailed_breakdown")} {t(month.toLowerCase())} {year}</p>
@@ -98,10 +63,16 @@ export default function MonthlyReports() {
                 <SelectItem value="2026">2026</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={exportToPDF}>
+            <Button variant="outline" onClick={handlePrint}>
               <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
             </Button>
           </div>
+        </div>
+
+        {/* This header only shows during print */}
+        <div className="hidden print:block mb-8 text-center border-b pb-4">
+          <h1 className="text-2xl font-bold">{t("app_title")}</h1>
+          <h2 className="text-xl">{t("monthly_report")} - {t(month.toLowerCase())} {year}</h2>
         </div>
 
         {/* Summary Banner */}
@@ -159,7 +130,7 @@ export default function MonthlyReports() {
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {isPaid ? t(payment.paymentMethod.toLowerCase().replace(" ", "_")) : "-"}
+                      {isPaid ? t(payment.paymentMethod.toLowerCase().replace(/\s+/g, "_")) : "-"}
                     </TableCell>
                   </TableRow>
                 );
