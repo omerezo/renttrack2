@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Calculator } from "lucide-react";
+import { Loader2, Calculator, Download } from "lucide-react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 
@@ -79,18 +79,54 @@ export default function Distributions() {
     });
   };
 
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
     <Layout>
-      <div className="space-y-8">
-        <div className="flex justify-between items-center">
+      <div className="space-y-8 print:m-0 print:p-0">
+        <div className="flex justify-between items-center print:hidden">
           <div>
             <h1 className="text-3xl font-bold font-display text-foreground">{t("distribution")}</h1>
             <p className="text-muted-foreground mt-1">{t("distributions_desc")}</p>
           </div>
-          <Button onClick={() => setShowCalculator(true)} size="lg">
-            <Calculator className="mr-2 h-4 w-4" /> {t("calculate_new")}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handlePrint}>
+              <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
+            </Button>
+            <Button onClick={() => setShowCalculator(true)} size="lg">
+              <Calculator className="mr-2 h-4 w-4" /> {t("calculate_new")}
+            </Button>
+          </div>
         </div>
+
+        {/* Current Month Distribution View */}
+        <Card className="print:border-none print:shadow-none">
+          <CardHeader className="flex flex-row items-center justify-between print:pb-2">
+            <div>
+              <CardTitle>{t("current_month_distribution")}</CardTitle>
+              <p className="text-sm text-muted-foreground print:hidden">{t(selectedMonth.toLowerCase())} {selectedYear}</p>
+            </div>
+            <div className="text-right">
+              <div className="text-2xl font-bold text-primary print:text-black">{totalToDistribute.toLocaleString()}</div>
+              <p className="text-xs text-muted-foreground print:text-black">{t("total_to_distribute")}</p>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 print:grid-cols-2 print:gap-2">
+              {STAKEHOLDERS_CONFIG.map((s, idx) => (
+                <div key={idx} className="flex justify-between items-center p-3 rounded-lg border border-border/50 bg-muted/30 print:bg-transparent print:border-b print:rounded-none print:p-1">
+                  <div className="flex flex-col">
+                    <span className="font-arabic font-medium text-sm print:text-xs">{s.name}</span>
+                    <span className="text-[10px] text-muted-foreground print:text-[8px]">{s.percentage.toFixed(2)}%</span>
+                  </div>
+                  <span className="font-bold text-sm print:text-xs">{(totalToDistribute * (s.percentage/100)).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Calculation Modal */}
         <Dialog open={showCalculator} onOpenChange={setShowCalculator}>
