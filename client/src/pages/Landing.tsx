@@ -5,17 +5,6 @@ import { useLocation } from "wouter";
 import { useEffect } from "react";
 
 export default function Landing() {
-  const { isAuthenticated, isLoading } = useAuth();
-  const [, setLocation] = useLocation();
-
-  useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      setLocation("/home");
-    }
-  }, [isAuthenticated, isLoading, setLocation]);
-
-  if (isLoading) return null;
-
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <nav className="border-b border-border/40 backdrop-blur-md fixed w-full z-50 bg-background/80">

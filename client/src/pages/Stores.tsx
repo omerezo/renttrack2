@@ -31,8 +31,6 @@ export default function Stores() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingStore, setEditingStore] = useState<Store | null>(null);
 
-  if (isLoading) return <Layout><div>Loading...</div></Layout>;
-
   return (
     <Layout>
       <div className="space-y-8">
@@ -54,43 +52,49 @@ export default function Stores() {
           </Dialog>
         </div>
 
-        <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/50">
-                <TableHead>Store Name</TableHead>
-                <TableHead>Tenant</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Monthly Rent</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {stores?.map((store) => (
-                <TableRow key={store.id}>
-                  <TableCell className="font-semibold">{store.name}</TableCell>
-                  <TableCell>{store.tenantName}</TableCell>
-                  <TableCell className="text-muted-foreground flex items-center gap-1">
-                    <MapPin size={14} /> {store.location}
-                  </TableCell>
-                  <TableCell>${Number(store.monthlyRent).toLocaleString()}</TableCell>
-                  <TableCell>
-                    <Badge variant={store.isActive ? "default" : "secondary"}>
-                      {store.isActive ? "Active" : "Inactive"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button variant="ghost" size="icon" onClick={() => setEditingStore(store)}>
-                      <Pencil size={16} />
-                    </Button>
-                    <DeleteStoreButton id={store.id} />
-                  </TableCell>
+        {isLoading ? (
+          <div className="flex items-center justify-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : (
+          <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead>Store Name</TableHead>
+                  <TableHead>Tenant</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Monthly Rent</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {stores?.map((store) => (
+                  <TableRow key={store.id}>
+                    <TableCell className="font-semibold">{store.name}</TableCell>
+                    <TableCell>{store.tenantName}</TableCell>
+                    <TableCell className="text-muted-foreground flex items-center gap-1">
+                      <MapPin size={14} /> {store.location}
+                    </TableCell>
+                    <TableCell>${Number(store.monthlyRent).toLocaleString()}</TableCell>
+                    <TableCell>
+                      <Badge variant={store.isActive ? "default" : "secondary"}>
+                        {store.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button variant="ghost" size="icon" onClick={() => setEditingStore(store)}>
+                        <Pencil size={16} />
+                      </Button>
+                      <DeleteStoreButton id={store.id} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
 
         {/* Edit Dialog */}
         <Dialog open={!!editingStore} onOpenChange={(open) => !open && setEditingStore(null)}>
