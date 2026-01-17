@@ -38,11 +38,6 @@ export default function Stores() {
   const toggleStatus = (store: Store) => {
     updateStore({
       id: store.id,
-      storeId: store.storeId,
-      name: store.name,
-      location: store.location,
-      tenantName: store.tenantName,
-      monthlyRent: store.monthlyRent,
       isActive: !store.isActive
     }, {
       onSuccess: () => {
