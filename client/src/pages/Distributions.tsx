@@ -72,11 +72,57 @@ export default function Distributions() {
       distributionData: distributionData,
     }, {
       onSuccess: () => {
-        toast({ title: t("success"), description: "Distribution calculated and saved" });
-        setShowCalculator(false);
+        toast({ title: t("success"), description: "Distribution calculated" });
         setManualAmount("");
       }
     });
+  };
+
+  const { i18n: i18nInstance } = useTranslation();
+
+  const handlePrintCalculated = () => {
+    const printContent = document.getElementById('calculation-results');
+    if (!printContent) return;
+    
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const isArabic = i18nInstance.language === 'ar';
+    const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>${t("distribution_report")}</title>
+          <style>
+            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; }
+            .header { text-align: center; border-bottom: 1px solid #ccc; margin-bottom: 20px; padding-bottom: 10px; }
+            .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 10px; }
+            .item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #eee; }
+            .total { font-size: 1.2em; font-weight: bold; margin-top: 10px; }
+            .timestamp { font-size: 0.8em; color: #666; margin-top: 20px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>${t("app_title")}</h1>
+            <h2>${t("distribution_report")} - ${t(selectedMonth.toLowerCase())} ${selectedYear}</h2>
+          </div>
+          <div class="total">${t("total_to_distribute")}: ${totalToDistribute.toLocaleString()}</div>
+          <div class="grid">
+            ${STAKEHOLDERS_CONFIG.map(s => `
+              <div class="item">
+                <span>${s.name} (${s.percentage.toFixed(2)}%)</span>
+                <span>${(totalToDistribute * (s.percentage/100)).toLocaleString()}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="timestamp">${t("printed_on")}: ${timestamp}</div>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
   };
 
   const handlePrint = () => {
@@ -155,7 +201,7 @@ export default function Distributions() {
                  <span className="text-2xl font-bold font-display">{totalToDistribute.toLocaleString()}</span>
                </div>
 
-               <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2">
+               <div id="calculation-results" className="space-y-3 max-h-[300px] overflow-y-auto pr-2">
                  <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">{t("projected_split")}</h4>
                  {STAKEHOLDERS_CONFIG.map((s, idx) => (
                    <div key={idx} className="flex justify-between text-sm border-b border-border/50 pb-1">
@@ -165,9 +211,11 @@ export default function Distributions() {
                  ))}
                </div>
 
-               <Button className="w-full" onClick={handleCalculate} disabled={saving}>
-                 {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t("confirm_save")}
-               </Button>
+               <div className="flex gap-2">
+                 <Button variant="outline" className="flex-1" onClick={handlePrintCalculated}>
+                   <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
+                 </Button>
+               </div>
              </div>
           </DialogContent>
         </Dialog>
