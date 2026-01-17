@@ -114,4 +114,5 @@ export interface DashboardStats {
   expectedMonthlyRent: number;
   collectionPercentage: number;
   recentPayments: Payment[];
+  stores?: Store[];
 }

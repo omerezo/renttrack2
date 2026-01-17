@@ -80,14 +80,14 @@ export default function Dashboard() {
           />
           <StatCard
             title={t("collected_this_month")}
-            value={isLoading ? "-" : `$${stats?.totalCollectedThisMonth?.toLocaleString() || 0}`}
+            value={isLoading ? "-" : `${stats?.totalCollectedThisMonth?.toLocaleString() || 0}`}
             icon={<Wallet size={20} />}
             trend={`${stats?.collectionPercentage?.toFixed(1) || 0}%`}
             trendUp={true}
           />
           <StatCard
             title={t("expected_rent")}
-            value={isLoading ? "-" : `$${stats?.expectedMonthlyRent?.toLocaleString() || 0}`}
+            value={isLoading ? "-" : `${stats?.expectedMonthlyRent?.toLocaleString() || 0}`}
             icon={<TrendingUp size={20} />}
             className="border-blue-200 bg-blue-50/30 dark:bg-blue-900/10 dark:border-blue-800"
           />
@@ -161,24 +161,33 @@ export default function Dashboard() {
                     <TableRow>
                       <TableHead className="text-center">Store</TableHead>
                       <TableHead className="text-center">Amount</TableHead>
+                      <TableHead className="text-center">Remaining</TableHead>
                       <TableHead className="text-center">Date</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
-                      <TableRow><TableCell colSpan={3} className="text-center h-24">Loading...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-center h-24">Loading...</TableCell></TableRow>
                     ) : stats?.recentPayments?.length === 0 ? (
-                      <TableRow><TableCell colSpan={3} className="text-center h-24">No recent payments</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-center h-24">No recent payments</TableCell></TableRow>
                     ) : (
-                      stats?.recentPayments?.map((payment) => (
-                        <TableRow key={payment.id}>
-                          <TableCell className="font-medium text-center">Store #{payment.storeId}</TableCell>
-                          <TableCell className="text-center">${Number(payment.amount).toLocaleString()}</TableCell>
-                          <TableCell className="text-center text-muted-foreground text-xs">
-                            {format(new Date(payment.createdAt!), 'MMM d, yyyy')}
-                          </TableCell>
-                        </TableRow>
-                      ))
+                      stats?.recentPayments?.map((payment) => {
+                        const store = stats?.stores?.find(s => s.id === payment.storeId);
+                        const expected = store ? Number(store.monthlyRent) : 0;
+                        const paid = Number(payment.amount);
+                        const remaining = Math.max(0, expected - paid);
+                        
+                        return (
+                          <TableRow key={payment.id}>
+                            <TableCell className="font-medium text-center">Store #{payment.storeId}</TableCell>
+                            <TableCell className="text-center">{paid.toLocaleString()}</TableCell>
+                            <TableCell className="text-center">{remaining.toLocaleString()}</TableCell>
+                            <TableCell className="text-center text-muted-foreground text-xs">
+                              {format(new Date(payment.createdAt!), 'MMM d, yyyy')}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
                     )}
                   </TableBody>
                 </Table>

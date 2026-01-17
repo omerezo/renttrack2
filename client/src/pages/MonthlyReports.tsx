@@ -85,11 +85,11 @@ export default function MonthlyReports() {
         <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 grid grid-cols-3 gap-8 print:border-none print:bg-white print:p-0 print:mb-8">
           <div>
             <p className="text-sm font-medium text-muted-foreground print:text-black">{t("total_collected")}</p>
-            <p className="text-2xl font-bold text-primary print:text-black">${totalCollected.toLocaleString()}</p>
+            <p className="text-2xl font-bold text-primary print:text-black">{totalCollected.toLocaleString()}</p>
           </div>
           <div>
              <p className="text-sm font-medium text-muted-foreground print:text-black">{t("expected_revenue")}</p>
-             <p className="text-2xl font-bold text-foreground print:text-black">${totalExpected.toLocaleString()}</p>
+             <p className="text-2xl font-bold text-foreground print:text-black">{totalExpected.toLocaleString()}</p>
           </div>
           <div>
              <p className="text-sm font-medium text-muted-foreground print:text-black">{t("collection_rate")}</p>
@@ -108,6 +108,7 @@ export default function MonthlyReports() {
                 <TableHead className="text-center print:text-black print:font-bold">{t("tenant")}</TableHead>
                 <TableHead className="text-center print:text-black print:font-bold">{t("expected_rent")}</TableHead>
                 <TableHead className="text-center print:text-black print:font-bold">{t("paid_amount")}</TableHead>
+                <TableHead className="text-center print:text-black print:font-bold">{t("remaining_amount")}</TableHead>
                 <TableHead className="text-center print:text-black print:font-bold">{t("status")}</TableHead>
                 <TableHead className="text-center print:text-black print:font-bold">{t("method")}</TableHead>
               </TableRow>
@@ -116,15 +117,21 @@ export default function MonthlyReports() {
               {activeStores?.map(store => {
                 const payment = paymentMap.get(store.id);
                 const isPaid = !!payment;
-                const isPartial = isPaid && Number(payment.amount) < Number(store.monthlyRent);
+                const paidAmount = isPaid ? Number(payment.amount) : 0;
+                const expectedAmount = Number(store.monthlyRent);
+                const remainingAmount = Math.max(0, expectedAmount - paidAmount);
+                const isPartial = isPaid && paidAmount < expectedAmount;
 
                 return (
                   <TableRow key={store.id} className={cn(!isPaid ? "bg-red-50/30" : "", "print:bg-transparent")}>
                     <TableCell className="text-center font-medium print:text-black">{store.name}</TableCell>
                     <TableCell className="text-center print:text-black">{store.tenantName}</TableCell>
-                    <TableCell className="text-center print:text-black">${Number(store.monthlyRent).toLocaleString()}</TableCell>
+                    <TableCell className="text-center print:text-black">{expectedAmount.toLocaleString()}</TableCell>
                     <TableCell className={cn("text-center", isPaid ? "font-semibold" : "text-muted-foreground", "print:text-black")}>
-                      {isPaid ? `$${Number(payment.amount).toLocaleString()}` : "-"}
+                      {isPaid ? paidAmount.toLocaleString() : "-"}
+                    </TableCell>
+                    <TableCell className="text-center print:text-black">
+                      {remainingAmount > 0 ? remainingAmount.toLocaleString() : "0"}
                     </TableCell>
                     <TableCell className="text-center">
                       {isPaid ? (

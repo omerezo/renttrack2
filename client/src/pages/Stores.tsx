@@ -93,7 +93,7 @@ export default function Stores() {
                     <TableCell className="font-mono text-muted-foreground text-center">#{store.storeId}</TableCell>
                     <TableCell className="font-semibold text-center">{store.name}</TableCell>
                     <TableCell className="text-center">{store.tenantName}</TableCell>
-                    <TableCell className="text-center">${Number(store.monthlyRent).toLocaleString()}</TableCell>
+                    <TableCell className="text-center">{Number(store.monthlyRent).toLocaleString()}</TableCell>
                     <TableCell className="text-center">
                       <Badge variant={store.isActive ? "default" : "secondary"}>
                         {store.isActive ? t("active") : t("inactive")}
