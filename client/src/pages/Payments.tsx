@@ -4,11 +4,12 @@ import { useStores } from "@/hooks/use-stores";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Printer, Search, FileText } from "lucide-react";
+import { Printer, Search, FileText, ExternalLink, Image as ImageIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 export default function Payments() {
   const { t, i18n } = useTranslation();
@@ -50,7 +51,17 @@ export default function Payments() {
             .label { font-weight: bold; }
             .footer { margin-top: 50px; display: flex; justify-content: space-between; }
             .sig-box { border-top: 1px solid #333; width: 200px; text-align: center; padding-top: 10px; }
-            .amount-large { font-size: 1.5em; font-bold; text-align: center; margin: 20px 0; background: #f0f0f0; padding: 10px; }
+            .amount-container { 
+              margin: 20px 0; 
+              background: #f0f0f0; 
+              padding: 15px;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              gap: 20px;
+              font-size: 1.5em;
+              font-weight: bold;
+            }
           </style>
         </head>
         <body>
@@ -82,8 +93,9 @@ export default function Payments() {
             <span class="label">${t("payment_method")}:</span>
             <span>${t(payment.paymentMethod.toLowerCase().replace(/\s+/g, "_"))}</span>
           </div>
-          <div class="amount-large">
-            ${Number(payment.amount).toLocaleString()}
+          <div class="amount-container">
+            <span>${t("paid_amount")}:</span>
+            <span>${Number(payment.amount).toLocaleString()}</span>
           </div>
           <div class="footer">
             <div class="sig-box">${t("collector_signature")}</div>
@@ -116,49 +128,74 @@ export default function Payments() {
           </div>
         </div>
 
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("date")}</TableHead>
-                  <TableHead>{t("store")}</TableHead>
-                  <TableHead>{t("tenant")}</TableHead>
-                  <TableHead>{t("period")}</TableHead>
-                  <TableHead>{t("amount")}</TableHead>
-                  <TableHead>{t("method")}</TableHead>
-                  <TableHead className="text-right">{t("actions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8">{t("loading")}</TableCell></TableRow>
-                ) : filteredPayments.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">{t("no_records")}</TableCell></TableRow>
-                ) : filteredPayments.map((payment) => {
-                  const store = stores?.find(s => s.id === payment.storeId);
-                  const paymentDate = payment.createdAt ? new Date(payment.createdAt) : new Date();
-                  return (
-                    <TableRow key={payment.id}>
-                      <TableCell>{format(paymentDate, 'dd/MM/yyyy')}</TableCell>
-                      <TableCell className="font-medium">{store?.name}</TableCell>
-                      <TableCell>{store?.tenantName}</TableCell>
-                      <TableCell>{t(payment.month.toLowerCase())} {payment.year}</TableCell>
-                      <TableCell className="font-bold">{Number(payment.amount).toLocaleString()}</TableCell>
-                      <TableCell>{t(payment.paymentMethod.toLowerCase().replace(/\s+/g, "_"))}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="outline" size="sm" onClick={() => handlePrintReceipt(payment)}>
-                          <Printer className="h-4 w-4 mr-2" /> {t("print_receipt")}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <div className="border border-border rounded-xl overflow-hidden shadow-sm">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead className="text-center font-bold">{t("date")}</TableHead>
+                <TableHead className="text-center font-bold">{t("store")}</TableHead>
+                <TableHead className="text-center font-bold">{t("tenant")}</TableHead>
+                <TableHead className="text-center font-bold">{t("period")}</TableHead>
+                <TableHead className="text-center font-bold">{t("paid_amount")}</TableHead>
+                <TableHead className="text-center font-bold">{t("method")}</TableHead>
+                <TableHead className="text-center font-bold">{t("receipt")}</TableHead>
+                <TableHead className="text-right font-bold">{t("actions")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow><TableCell colSpan={8} className="text-center py-8">{t("loading")}</TableCell></TableRow>
+              ) : filteredPayments.length === 0 ? (
+                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">{t("no_records")}</TableCell></TableRow>
+              ) : filteredPayments.map((payment) => {
+                const store = stores?.find(s => s.id === payment.storeId);
+                const paymentDate = payment.createdAt ? new Date(payment.createdAt) : new Date();
+                return (
+                  <TableRow key={payment.id} className="hover:bg-muted/30 transition-colors">
+                    <TableCell className="text-center">{format(paymentDate, 'dd/MM/yyyy')}</TableCell>
+                    <TableCell className="text-center font-medium">{store?.name}</TableCell>
+                    <TableCell className="text-center">{store?.tenantName}</TableCell>
+                    <TableCell className="text-center">{t(payment.month.toLowerCase())} {payment.year}</TableCell>
+                    <TableCell className="text-center font-bold text-emerald-600">{Number(payment.amount).toLocaleString()}</TableCell>
+                    <TableCell className="text-center">{t(payment.paymentMethod.toLowerCase().replace(/\s+/g, "_"))}</TableCell>
+                    <TableCell className="text-center">
+                      {payment.receiptUrl ? (
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <ImageIcon className="h-4 w-4 text-blue-600" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-3xl">
+                            <div className="flex flex-col items-center gap-4 py-4">
+                              <img 
+                                src={payment.receiptUrl} 
+                                alt="Payment Receipt" 
+                                className="max-w-full max-h-[70vh] rounded-lg shadow-md object-contain"
+                              />
+                              <Button asChild variant="outline">
+                                <a href={payment.receiptUrl} target="_blank" rel="noopener noreferrer">
+                                  <ExternalLink className="mr-2 h-4 w-4" /> {t("open_full_image")}
+                                </a>
+                              </Button>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                      ) : "-"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="outline" size="sm" className="h-8" onClick={() => handlePrintReceipt(payment)}>
+                        <Printer className="h-4 w-4 mr-2" /> {t("print_receipt")}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
       </div>
     </Layout>
   );
 }
+

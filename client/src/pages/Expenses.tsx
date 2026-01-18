@@ -50,7 +50,7 @@ export default function Expenses() {
       { id: "وقف مسجد الأبيض", name: "وقف مسجد الأبيض", percentage: 14.8259375 },
       { id: "وقف المسجد الإسلامي", name: "وقف المسجد الإسلامي", percentage: 19.76791667 }
     ];
-    const custom = (Array.isArray(customWallets) ? customWallets : []).map((w: any) => ({ id: w.name as string, name: w.name as string }));
+    const custom = (Array.isArray(customWallets) ? customWallets : []).map((w: any) => ({ id: w.name as string, name: w.name as string, percentage: undefined as number | undefined }));
     return [...base, ...custom];
   }, [t, customWallets]);
 
