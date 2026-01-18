@@ -167,7 +167,9 @@ i18n
           "month_of": "for",
           "waqf_care": "Waqf Care",
           "islamic_mosque_waqf": "Islamic Mosque Waqf",
-          "elobied_mosque_waqf": "Elobied Mosque Waqf"
+          "elobied_mosque_waqf": "Elobied Mosque Waqf",
+          "for_month": "for month",
+          "distribution_exists": "Distribution for {{month}} {{year}} already exists"
         }
       },
       ar: {
@@ -315,7 +317,7 @@ i18n
           "optional": "اختياري",
           "record_saved": "تم حفظ السجل بنجاح",
           "print_statement": "طباعة كشف حساب",
-          "add_wallet": "إضافة محفظة",
+          "add_wallet": "إضافة متجر",
           "wallet_name": "اسم المحفظة",
           "create_wallet": "إنشاء محفظة",
           "wallet_created": "تم إنشاء المحفظة بنجاح",
@@ -326,7 +328,9 @@ i18n
           "month_of": "لشهر",
           "waqf_care": "رعاية الوقف",
           "islamic_mosque_waqf": "وقف المسجد الإسلامي",
-          "elobied_mosque_waqf": "وقف مسجد الأبيض"
+          "elobied_mosque_waqf": "وقف مسجد الأبيض",
+          "for_month": "لشهر",
+          "distribution_exists": "توزيع {{month}} {{year}} موجود مسبقاً"
         }
       }
     }

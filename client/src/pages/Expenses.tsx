@@ -96,7 +96,7 @@ export default function Expenses() {
             </thead>
             <tbody>
               ${filteredExpenses.map(e => {
-                const isDist = e.description.includes("distribution_for") || e.description.includes("distribution for");
+                const isDist = e.description.includes("distribution_for");
                 const desc = isDist ? 
                   `${t("distribution_for")} ${t(e.walletType === "رعاية الوقف" ? "waqf_care" : e.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : "elobied_mosque_waqf")} ${t("month_of")} ${t(e.month?.toLowerCase() || "")} ${e.year}` : 
                   e.description;
@@ -182,21 +182,22 @@ export default function Expenses() {
                      <div className={`h-10 w-10 rounded-full flex items-center justify-center ${expense.status === 'allocated' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}`}>
                        {expense.status === 'allocated' ? <Plus size={18} /> : <Wallet size={18} />}
                      </div>
-                     <div>
-                       <p className="font-medium font-arabic">
+                     <div className="flex-1 min-w-0">
+                       <div className="font-medium font-arabic text-foreground">
                          {expense.description.includes("distribution_for") ? (
-                           <>
-                             {t("distribution_for")} {" "}
-                             {t(expense.walletType === "رعاية الوقف" ? "waqf_care" : 
+                           <div className="flex items-center gap-1 rtl:flex-row-reverse justify-start">
+                             <span className="whitespace-nowrap">{t("distribution_for")}</span>
+                             <span className="whitespace-nowrap">{t(expense.walletType === "رعاية الوقف" ? "waqf_care" : 
                                expense.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : 
-                               "elobied_mosque_waqf")} {" "}
-                             {t("month_of")} {" "}
-                             {t(expense.month?.toLowerCase() || "")} {expense.year}
-                           </>
+                               "elobied_mosque_waqf")}</span>
+                             <span className="whitespace-nowrap">{t("month_of")}</span>
+                             <span className="whitespace-nowrap">{t(expense.month?.toLowerCase() || "")}</span>
+                             <span>{expense.year}</span>
+                           </div>
                          ) : (
                            expense.description
                          )}
-                       </p>
+                       </div>
                        <p className="text-xs text-muted-foreground">{format(new Date(expense.createdAt!), 'MMM d, yyyy')}</p>
                      </div>
                    </div>
