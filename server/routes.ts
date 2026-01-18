@@ -5,6 +5,9 @@ import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { z } from "zod";
+import { db } from "./db";
+import { eq, sql, and, desc } from "drizzle-orm";
+import { stores, payments } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -177,7 +180,7 @@ export async function registerRoutes(
         .where(and(eq(payments.month, month), eq(payments.year, year)));
 
       const [expectedResult] = await db
-        .select({ total: sql<number>`sum(${stores.monthlyRent})` })
+        .select({ total: sql<number>`sum(CAST(${stores.monthlyRent} AS INTEGER))` })
         .from(stores)
         .where(eq(stores.isActive, true));
 

@@ -18,6 +18,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
 import { useDashboardStats } from "@/hooks/use-stats";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Expenses() {
   const { t, i18n } = useTranslation();
@@ -29,7 +30,7 @@ export default function Expenses() {
   const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
 
-  const { data: monthStats } = useQuery({
+  const { data: monthStats } = useQuery<any>({
     queryKey: ["/api/stats", { month: selectedMonth, year: selectedYear }],
     queryFn: async () => {
       const res = await apiRequest("GET", `/api/stats?month=${selectedMonth}&year=${selectedYear}`);

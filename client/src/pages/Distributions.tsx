@@ -13,6 +13,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Calculator, Download } from "lucide-react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Distributions() {
   const { t, i18n } = useTranslation();
@@ -30,7 +32,7 @@ export default function Distributions() {
   const [reportMonth, setReportMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
   const [reportYear, setReportYear] = useState<string>(new Date().getFullYear().toString());
 
-  const { data: monthStats } = useQuery({
+  const { data: monthStats } = useQuery<any>({
     queryKey: ["/api/stats", { month: selectedMonth, year: selectedYear }],
     queryFn: async () => {
       const res = await apiRequest("GET", `/api/stats?month=${selectedMonth}&year=${selectedYear}`);
