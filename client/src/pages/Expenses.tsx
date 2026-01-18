@@ -31,9 +31,10 @@ export default function Expenses() {
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
 
   const { data: monthStats } = useQuery<any>({
-    queryKey: ["/api/stats", { month: selectedMonth, year: selectedYear }],
+    queryKey: ["/api/stats/dashboard", { month: selectedMonth, year: selectedYear }],
     queryFn: async () => {
-      const res = await apiRequest("GET", `/api/stats?month=${selectedMonth}&year=${selectedYear}`);
+      const res = await fetch(`/api/stats/dashboard?month=${selectedMonth}&year=${selectedYear}`);
+      if (!res.ok) throw new Error("Failed to fetch stats");
       return res.json();
     }
   });
@@ -69,17 +70,16 @@ export default function Expenses() {
   const currentWallet = wallets.find(w => w.id === selectedWallet);
   const isWaqfWallet = selectedWallet === "رعاية الوقف" || selectedWallet === "وقف مسجد الأبيض" || selectedWallet === "وقف المسجد الإسلامي";
 
-  const filteredExpenses = expenses?.filter(e => {
-    const matchesWallet = (e as any).walletType === selectedWallet;
-    if (!matchesWallet) return false;
-    
-    // For non-waqf wallets, show all history or filter by month? 
-    // Usually expense wallets are continuous, but waqf is monthly.
-    // Let's filter by month for all to be consistent if user is selecting a month.
-    const date = new Date(e.createdAt!);
-    const monthName = date.toLocaleString('en-US', { month: 'long' });
-    return monthName === selectedMonth && date.getFullYear() === selectedYear;
-  }) || [];
+  const filteredExpenses = useMemo(() => {
+    return expenses?.filter(e => {
+      const matchesWallet = (e as any).walletType === selectedWallet;
+      if (!matchesWallet) return false;
+      
+      const date = new Date(e.createdAt!);
+      const monthName = date.toLocaleString('en-US', { month: 'long' });
+      return monthName === selectedMonth && date.getFullYear() === selectedYear;
+    }) || [];
+  }, [expenses, selectedWallet, selectedMonth, selectedYear]);
 
   const autoAllocation = useMemo(() => {
     if (!isWaqfWallet || !currentWallet?.percentage || !monthStats?.totalCollectedThisMonth) return 0;

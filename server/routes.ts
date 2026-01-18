@@ -175,12 +175,12 @@ export async function registerRoutes(
       const [activeStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores).where(eq(stores.isActive, true));
       
       const [collectedResult] = await db
-        .select({ total: sql<number>`sum(${payments.amount})` })
+        .select({ total: sql<string>`sum(${payments.amount}::numeric)` })
         .from(payments)
         .where(and(eq(payments.month, month), eq(payments.year, year)));
 
       const [expectedResult] = await db
-        .select({ total: sql<number>`sum(CAST(${stores.monthlyRent} AS INTEGER))` })
+        .select({ total: sql<string>`sum(${stores.monthlyRent}::numeric)` })
         .from(stores)
         .where(eq(stores.isActive, true));
 

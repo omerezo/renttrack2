@@ -33,9 +33,10 @@ export default function Distributions() {
   const [reportYear, setReportYear] = useState<string>(new Date().getFullYear().toString());
 
   const { data: monthStats } = useQuery<any>({
-    queryKey: ["/api/stats", { month: selectedMonth, year: selectedYear }],
+    queryKey: ["/api/stats/dashboard", { month: reportMonth, year: Number(reportYear) }],
     queryFn: async () => {
-      const res = await apiRequest("GET", `/api/stats?month=${selectedMonth}&year=${selectedYear}`);
+      const res = await fetch(`/api/stats/dashboard?month=${reportMonth}&year=${reportYear}`);
+      if (!res.ok) throw new Error("Failed to fetch stats");
       return res.json();
     }
   });
@@ -401,7 +402,7 @@ export default function Distributions() {
           <CardHeader className="flex flex-row items-center justify-between print:pb-2">
             <div>
               <CardTitle>{t("current_month_distribution")}</CardTitle>
-              <p className="text-sm text-muted-foreground print:hidden">{t(selectedMonth.toLowerCase())} {selectedYear}</p>
+              <p className="text-sm text-muted-foreground print:hidden">{t(reportMonth.toLowerCase())} {reportYear}</p>
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold text-primary print:text-black">{totalToDistribute.toLocaleString()}</div>
