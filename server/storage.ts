@@ -178,6 +178,9 @@ export class DatabaseStorage implements IStorage {
         console.log(`Funding wallet ${item.name} with ${item.amount}`);
         const description = `distribution_for ${item.name} for ${insertDistribution.month} ${insertDistribution.year}`;
         console.log(`Funding wallet ${item.name} with ${item.amount} using description: ${description}`);
+        
+        // We need a userId since it's required in the schema
+        // "system" is used to identify automated records
         await db.insert(expenses).values({
           userId: "system",
           amount: item.amount.toString(),
@@ -186,8 +189,8 @@ export class DatabaseStorage implements IStorage {
           walletType: item.name,
           month: insertDistribution.month,
           year: Number(insertDistribution.year),
-          type: "topup"
-        });
+          date: new Date()
+        } as any);
       }
     }
 

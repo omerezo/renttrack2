@@ -185,7 +185,7 @@ export default function Expenses() {
                      <div className="flex-1 min-w-0">
                        <div className="font-medium font-arabic text-foreground">
                          {expense.description.includes("distribution_for") ? (
-                           <div className="flex items-center gap-1 rtl:flex-row-reverse justify-start">
+                           <div className="flex items-center gap-1 justify-start">
                              <span className="whitespace-nowrap">{t("distribution_for")}</span>
                              <span className="whitespace-nowrap">{t(expense.walletType === "رعاية الوقف" ? "waqf_care" : 
                                expense.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : 
