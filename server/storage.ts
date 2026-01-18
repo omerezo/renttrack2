@@ -176,7 +176,7 @@ export class DatabaseStorage implements IStorage {
     for (const item of distData) {
       if (waqfNames.includes(item.name) && Number(item.amount) > 0) {
         console.log(`Funding wallet ${item.name} with ${item.amount}`);
-        const description = `${item.name} distribution_for ${insertDistribution.month} ${insertDistribution.year}`;
+        const description = `distribution_for ${item.name} for ${insertDistribution.month} ${insertDistribution.year}`;
         console.log(`Funding wallet ${item.name} with ${item.amount} using description: ${description}`);
         await db.insert(expenses).values({
           userId: "system",

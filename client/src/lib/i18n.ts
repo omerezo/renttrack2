@@ -164,7 +164,10 @@ i18n
           "balance": "Balance",
           "no_transactions": "No transactions found for this period",
           "distribution_for": "Distribution for",
-          "month_of": "for"
+          "month_of": "for",
+          "waqf_care": "Waqf Care",
+          "islamic_mosque_waqf": "Islamic Mosque Waqf",
+          "elobied_mosque_waqf": "Elobied Mosque Waqf"
         }
       },
       ar: {
@@ -320,7 +323,10 @@ i18n
           "balance": "الرصيد",
           "no_transactions": "لا توجد معاملات لهذه الفترة",
           "distribution_for": "توزيع لـ",
-          "month_of": "لشهر"
+          "month_of": "لشهر",
+          "waqf_care": "رعاية الوقف",
+          "islamic_mosque_waqf": "وقف المسجد الإسلامي",
+          "elobied_mosque_waqf": "وقف مسجد الأبيض"
         }
       }
     }
