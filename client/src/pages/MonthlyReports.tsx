@@ -28,9 +28,13 @@ export default function MonthlyReports() {
   ];
 
   // Compute status map
-  const paymentMap = new Map();
+  const storePaymentAggregation = new Map<number, { totalPaid: number, methods: Set<string>, lastRentAtTime?: string }>();
   payments?.forEach(p => {
-    paymentMap.set(p.storeId, p);
+    const current = storePaymentAggregation.get(p.storeId) || { totalPaid: 0, methods: new Set<string>() };
+    current.totalPaid += Number(p.amount);
+    current.methods.add(p.paymentMethod);
+    if (p.rentAtTime) current.lastRentAtTime = p.rentAtTime;
+    storePaymentAggregation.set(p.storeId, current);
   });
 
   const totalCollected = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
@@ -120,11 +124,11 @@ export default function MonthlyReports() {
             </TableHeader>
             <TableBody>
               {activeStores?.map(store => {
-                const payment = paymentMap.get(store.id);
-                const isPaid = !!payment;
-                const paidAmount = isPaid ? Number(payment.amount) : 0;
+                const aggregation = storePaymentAggregation.get(store.id);
+                const isPaid = !!aggregation;
+                const paidAmount = aggregation?.totalPaid || 0;
                 // Use snapshot rent if available, otherwise current store rent
-                const expectedAmount = payment?.rentAtTime ? Number(payment.rentAtTime) : Number(store.monthlyRent);
+                const expectedAmount = aggregation?.lastRentAtTime ? Number(aggregation.lastRentAtTime) : Number(store.monthlyRent);
                 const remainingAmount = Math.max(0, expectedAmount - paidAmount);
                 const isPartial = isPaid && paidAmount < expectedAmount;
 
@@ -149,7 +153,7 @@ export default function MonthlyReports() {
                       )}
                     </TableCell>
                     <TableCell className="text-center text-sm text-muted-foreground print:text-black">
-                      {isPaid ? t(payment.paymentMethod.toLowerCase().replace(/\s+/g, "_")) : "-"}
+                      {isPaid ? Array.from(aggregation.methods).map(m => t(m.toLowerCase().replace(/\s+/g, "_"))).join(', ') : "-"}
                     </TableCell>
                   </TableRow>
                 );

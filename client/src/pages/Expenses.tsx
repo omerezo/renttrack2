@@ -44,7 +44,7 @@ export default function Expenses() {
   });
 
   const wallets = useMemo(() => {
-    const base = [
+    const base: { id: string; name: string; percentage?: number }[] = [
       { id: "general", name: t("general_wallet") },
       { id: "رعاية الوقف", name: "رعاية الوقف", percentage: 5 },
       { id: "وقف مسجد الأبيض", name: "وقف مسجد الأبيض", percentage: 14.8259375 },
