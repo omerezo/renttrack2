@@ -27,8 +27,8 @@ export default function Expenses() {
   const wallets = [
     { id: "general", name: t("general_wallet") },
     { id: "رعاية الوقف", name: "رعاية الوقف" },
-    { id: "وقف مسجد االبيض", name: "وقف مسجد االبيض" },
-    { id: "وقف المسجد االسالمي", name: "وقف المسجد االسالمي" }
+    { id: "وقف مسجد الأبيض", name: "وقف مسجد الأبيض" },
+    { id: "وقف المسجد الإسلامي", name: "وقف المسجد الإسلامي" }
   ];
 
   const isWaqfWallet = selectedWallet !== "general";
@@ -38,6 +38,10 @@ export default function Expenses() {
   const totalAllocated = filteredExpenses.reduce((sum, e) => sum + (e.status === 'allocated' ? Number(e.amount) : 0), 0);
   const totalConsumed = filteredExpenses.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0);
   const balance = totalAllocated - totalConsumed;
+
+  // Log for debugging
+  console.log(`Wallet: ${selectedWallet}, Allocated: ${totalAllocated}, Consumed: ${totalConsumed}, Balance: ${balance}`);
+  console.log('Filtered Expenses:', filteredExpenses);
 
   return (
     <Layout>
@@ -187,8 +191,8 @@ function ExpenseForm({ onSuccess, defaultWallet }: { onSuccess: () => void, defa
                 >
                   <option value="general">{t("general_wallet")}</option>
                   <option value="رعاية الوقف">رعاية الوقف</option>
-                  <option value="وقف مسجد االبيض">وقف مسجد االبيض</option>
-                  <option value="وقف المسجد االسالمي">وقف المسجد االسالمي</option>
+                  <option value="وقف مسجد الأبيض">وقف مسجد الأبيض</option>
+                  <option value="وقف المسجد الإسلامي">وقف المسجد الإسلامي</option>
                 </select>
               </FormControl>
               <FormMessage />

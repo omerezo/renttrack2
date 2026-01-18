@@ -155,7 +155,7 @@ export class DatabaseStorage implements IStorage {
       ? insertDistribution.distributionData 
       : [];
       
-    const waqfEntities = ["رعاية الوقف", "وقف مسجد االبيض", "وقف المسجد االسالمي"];
+    const waqfEntities = ["رعاية الوقف", "وقف مسجد الأبيض", "وقف المسجد الإسلامي"];
     
     for (const item of data as any[]) {
       if (waqfEntities.includes(item.name)) {
