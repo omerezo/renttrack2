@@ -98,7 +98,7 @@ export default function Expenses() {
               ${filteredExpenses.map(e => `
                 <tr>
                   <td>${format(new Date(e.createdAt!), 'dd/MM/yyyy')}</td>
-                  <td>${e.description.includes("distribution_for") ? 
+                  <td>${(e.description.includes("distribution_for") || e.description.includes("distribution for")) ? 
                     `${t(e.walletType === "رعاية الوقف" ? "waqf_care" : e.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : "elobied_mosque_waqf")} ${t("distribution_for")} ${t(e.month?.toLowerCase() || "")} ${e.year}` : 
                     e.description}</td>
                   <td>${e.status === 'allocated' ? t("topup") : t("expense")}</td>
@@ -181,7 +181,7 @@ export default function Expenses() {
                      </div>
                      <div>
                        <p className="font-medium font-arabic">
-                         {expense.description.includes("distribution_for") ? (
+                         {expense.description.includes("distribution_for") || expense.description.includes("distribution for") ? (
                            <>
                              {t(expense.walletType === "رعاية الوقف" ? "waqf_care" : 
                                expense.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : 
