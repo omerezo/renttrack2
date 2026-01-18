@@ -9,28 +9,47 @@ import {
   FileText,
   User,
   Languages,
+  Users,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useTranslation } from "react-i18next";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { Badge } from "@/components/ui/badge";
+
+type UserRole = "collector" | "viewer" | "owner" | "admin";
 
 export function Sidebar() {
   const [location] = useLocation();
   const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
 
-  const menuItems = [
-    { icon: LayoutDashboard, label: t("dashboard"), href: "/" },
-    { icon: CalendarDays, label: t("monthly_reports"), href: "/monthly" },
-    { icon: FileText, label: t("annual_reports"), href: "/annual" },
-    { icon: FileText, label: t("payments"), href: "/payments" },
-    { icon: Store, label: t("stores"), href: "/stores" },
-    { icon: Wallet, label: t("expenses"), href: "/expenses" },
-    { icon: PieChart, label: t("distribution"), href: "/distribution" },
+  const userRole = (user?.role as UserRole) || "viewer";
+
+  // Define menu items with role-based visibility
+  const allMenuItems = [
+    { icon: LayoutDashboard, label: t("dashboard"), href: "/home", roles: ["viewer", "owner", "admin"] },
+    { icon: CalendarDays, label: t("monthly_reports"), href: "/monthly", roles: ["viewer", "owner", "admin"] },
+    { icon: FileText, label: t("annual_reports"), href: "/annual", roles: ["viewer", "owner", "admin"] },
+    { icon: FileText, label: t("payments"), href: "/payments", roles: ["collector", "viewer", "owner", "admin"] },
+    { icon: Store, label: t("stores"), href: "/stores", roles: ["owner", "admin"] },
+    { icon: Wallet, label: t("expenses"), href: "/expenses", roles: ["owner", "admin"] },
+    { icon: PieChart, label: t("distribution"), href: "/distribution", roles: ["owner", "admin"] },
+    { icon: Users, label: t("user_management"), href: "/users", roles: ["admin"] },
   ];
+
+  const menuItems = useMemo(() => {
+    return allMenuItems.filter(item => item.roles.includes(userRole));
+  }, [userRole, t]);
+
+  const roleLabels: Record<UserRole, string> = {
+    collector: t("role_collector"),
+    viewer: t("role_viewer"),
+    owner: t("role_owner"),
+    admin: t("role_admin")
+  };
 
   const toggleLanguage = () => {
     const nextLang = i18n.language === "en" ? "ar" : "en";
@@ -85,7 +104,7 @@ export function Sidebar() {
         </Button>
 
         <div className="bg-muted/20 p-4 rounded-xl">
-          <div className="flex items-center gap-3 mb-4 px-2">
+          <div className="flex items-center gap-3 mb-3 px-2">
             <Avatar className="h-9 w-9 border border-border">
               <AvatarImage src={user?.profileImageUrl || undefined} />
               <AvatarFallback className="bg-primary/10 text-primary">
@@ -100,6 +119,11 @@ export function Sidebar() {
                 {user?.email}
               </p>
             </div>
+          </div>
+          <div className="px-2 mb-3">
+            <Badge variant="secondary" className="text-xs">
+              {roleLabels[userRole]}
+            </Badge>
           </div>
           <Button
             variant="outline"

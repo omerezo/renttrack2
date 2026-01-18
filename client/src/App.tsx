@@ -12,6 +12,7 @@ import MonthlyReports from "@/pages/MonthlyReports";
 import AnnualReports from "@/pages/AnnualReports";
 import Payments from "@/pages/Payments";
 import Distributions from "@/pages/Distributions";
+import UserManagement from "@/pages/UserManagement";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 
@@ -51,6 +52,9 @@ function Router() {
       </Route>
       <Route path="/distribution">
         {isAuthenticated ? <Distributions /> : <Redirect to="/" />}
+      </Route>
+      <Route path="/users">
+        {isAuthenticated ? <UserManagement /> : <Redirect to="/" />}
       </Route>
       <Route component={NotFound} />
     </Switch>

@@ -158,3 +158,39 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+// Role-based access control middleware
+type RoleLevel = "collector" | "viewer" | "owner" | "admin";
+const roleHierarchy: Record<RoleLevel, number> = {
+  collector: 1,
+  viewer: 2,
+  owner: 3,
+  admin: 4
+};
+
+export function requireRole(...allowedRoles: RoleLevel[]): RequestHandler {
+  return async (req, res, next) => {
+    const user = req.user as any;
+    if (!user?.claims?.sub) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const dbUser = await authStorage.getUser(user.claims.sub);
+    if (!dbUser) {
+      return res.status(401).json({ message: "User not found" });
+    }
+
+    const userRole = (dbUser.role || "viewer") as RoleLevel;
+    if (allowedRoles.includes(userRole)) {
+      return next();
+    }
+
+    return res.status(403).json({ message: "Forbidden: Insufficient permissions" });
+  };
+}
+
+// Convenience middleware for common permission checks
+export const canRecordPayment: RequestHandler = requireRole("collector", "owner", "admin");
+export const canView: RequestHandler = requireRole("viewer", "owner", "admin");
+export const canEdit: RequestHandler = requireRole("owner", "admin");
+export const isAdmin: RequestHandler = requireRole("admin");

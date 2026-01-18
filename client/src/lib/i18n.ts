@@ -170,7 +170,20 @@ i18n
           "islamic_mosque_waqf": "Islamic Mosque Waqf",
           "elobied_mosque_waqf": "Elobied Mosque Waqf",
           "for_month": "for month",
-          "distribution_exists": "Distribution for {{month}} {{year}} already exists"
+          "distribution_exists": "Distribution for {{month}} {{year}} already exists",
+          "user_management": "User Management",
+          "role_collector": "Collector",
+          "role_viewer": "Viewer",
+          "role_owner": "Owner",
+          "role_admin": "Administrator",
+          "users_list": "Users List",
+          "manage_users_desc": "Manage user roles and permissions",
+          "change_role": "Change Role",
+          "role_updated": "User role updated successfully",
+          "role_collector_desc": "Can only record payments",
+          "role_viewer_desc": "View-only access to all reports",
+          "role_owner_desc": "Full access except user management",
+          "role_admin_desc": "Full access including user management"
         }
       },
       ar: {
@@ -332,7 +345,20 @@ i18n
           "islamic_mosque_waqf": "وقف المسجد الإسلامي",
           "elobied_mosque_waqf": "وقف مسجد الأبيض",
           "for_month": "لشهر",
-          "distribution_exists": "توزيع {{month}} {{year}} موجود مسبقاً"
+          "distribution_exists": "توزيع {{month}} {{year}} موجود مسبقاً",
+          "user_management": "إدارة المستخدمين",
+          "role_collector": "محصّل",
+          "role_viewer": "مشاهد",
+          "role_owner": "مالك",
+          "role_admin": "مدير",
+          "users_list": "قائمة المستخدمين",
+          "manage_users_desc": "إدارة أدوار وصلاحيات المستخدمين",
+          "change_role": "تغيير الدور",
+          "role_updated": "تم تحديث دور المستخدم بنجاح",
+          "role_collector_desc": "يمكنه فقط تسجيل المدفوعات",
+          "role_viewer_desc": "وصول للقراءة فقط لجميع التقارير",
+          "role_owner_desc": "وصول كامل ماعدا إدارة المستخدمين",
+          "role_admin_desc": "وصول كامل بما في ذلك إدارة المستخدمين"
         }
       }
     }

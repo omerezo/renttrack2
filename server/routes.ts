@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, isAuthenticated, canView, canEdit, canRecordPayment } from "./replit_integrations/auth";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { z } from "zod";
 import { db } from "./db";
@@ -22,7 +22,7 @@ export async function registerRoutes(
 
   // 3. API Routes
 
-  // Stores
+  // Stores (owner/admin can manage, all authenticated can view for payment forms)
   app.get(api.stores.list.path, isAuthenticated, async (req, res) => {
     const stores = await storage.getStores();
     res.json(stores);
@@ -34,7 +34,7 @@ export async function registerRoutes(
     res.json(store);
   });
 
-  app.post(api.stores.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.stores.create.path, isAuthenticated, canEdit, async (req, res) => {
     try {
       const input = api.stores.create.input.parse(req.body);
       const store = await storage.createStore(input);
@@ -47,7 +47,7 @@ export async function registerRoutes(
     }
   });
 
-  app.put(api.stores.update.path, isAuthenticated, async (req, res) => {
+  app.put(api.stores.update.path, isAuthenticated, canEdit, async (req, res) => {
     try {
       const input = api.stores.update.input.parse(req.body);
       const store = await storage.updateStore(Number(req.params.id), input);
@@ -60,12 +60,12 @@ export async function registerRoutes(
     }
   });
 
-  app.delete(api.stores.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.stores.delete.path, isAuthenticated, canEdit, async (req, res) => {
     await storage.deleteStore(Number(req.params.id));
     res.status(204).send();
   });
 
-  // Payments
+  // Payments (all can view, collector/owner/admin can record)
   app.get(api.payments.list.path, isAuthenticated, async (req, res) => {
     const filters = {
       month: req.query.month as string | undefined,
@@ -76,7 +76,7 @@ export async function registerRoutes(
     res.json(payments);
   });
 
-  app.post(api.payments.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.payments.create.path, isAuthenticated, canRecordPayment, async (req, res) => {
     try {
       const input = api.payments.create.input.parse(req.body);
       const payment = await storage.createPayment(input);
@@ -89,13 +89,13 @@ export async function registerRoutes(
     }
   });
 
-  // Expenses
-  app.get(api.expenses.list.path, isAuthenticated, async (req, res) => {
+  // Expenses (owner/admin can manage)
+  app.get(api.expenses.list.path, isAuthenticated, canView, async (req, res) => {
     const expenses = await storage.getExpenses();
     res.json(expenses);
   });
 
-  app.post(api.expenses.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.expenses.create.path, isAuthenticated, canEdit, async (req, res) => {
     try {
       const input = api.expenses.create.input.parse(req.body);
       const expense = await storage.createExpense(input);
@@ -108,7 +108,7 @@ export async function registerRoutes(
     }
   });
 
-  app.put(api.expenses.update.path, isAuthenticated, async (req, res) => {
+  app.put(api.expenses.update.path, isAuthenticated, canEdit, async (req, res) => {
     try {
       const input = api.expenses.update.input.parse(req.body);
       const expense = await storage.updateExpense(Number(req.params.id), input);
@@ -118,30 +118,30 @@ export async function registerRoutes(
     }
   });
 
-  app.delete(api.expenses.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.expenses.delete.path, isAuthenticated, canEdit, async (req, res) => {
     await storage.deleteExpense(Number(req.params.id));
     res.status(204).send();
   });
 
-  // Shareholders
-  app.get(api.shareholders.list.path, isAuthenticated, async (req, res) => {
+  // Shareholders (owner/admin can manage)
+  app.get(api.shareholders.list.path, isAuthenticated, canView, async (req, res) => {
     const shareholders = await storage.getShareholders();
     res.json(shareholders);
   });
 
-  app.post(api.shareholders.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.shareholders.create.path, isAuthenticated, canEdit, async (req, res) => {
     const input = api.shareholders.create.input.parse(req.body);
     const shareholder = await storage.createShareholder(input);
     res.status(201).json(shareholder);
   });
 
-  // Wallets
-  app.get("/api/wallets", isAuthenticated, async (req, res) => {
+  // Wallets (owner/admin can manage)
+  app.get("/api/wallets", isAuthenticated, canView, async (req, res) => {
     const wallets = await storage.getWallets();
     res.json(wallets);
   });
 
-  app.post("/api/wallets", isAuthenticated, async (req, res) => {
+  app.post("/api/wallets", isAuthenticated, canEdit, async (req, res) => {
     try {
       const input = req.body;
       const wallet = await storage.createWallet(input);
@@ -151,20 +151,20 @@ export async function registerRoutes(
     }
   });
 
-  // Distributions
-  app.get(api.distributions.list.path, isAuthenticated, async (req, res) => {
+  // Distributions (owner/admin can manage)
+  app.get(api.distributions.list.path, isAuthenticated, canView, async (req, res) => {
     const distributions = await storage.getDistributions();
     res.json(distributions);
   });
 
-  app.post(api.distributions.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.distributions.create.path, isAuthenticated, canEdit, async (req, res) => {
     const input = api.distributions.create.input.parse(req.body);
     const distribution = await storage.createDistribution(input);
     res.status(201).json(distribution);
   });
 
-  // Stats
-  app.get(api.stats.dashboard.path, isAuthenticated, async (req, res) => {
+  // Stats (viewer/owner/admin can view dashboard)
+  app.get(api.stats.dashboard.path, isAuthenticated, canView, async (req, res) => {
     const month = req.query.month as string | undefined;
     const year = req.query.year ? Number(req.query.year) : undefined;
     

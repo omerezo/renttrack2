@@ -36,11 +36,26 @@ Preferred communication style: Simple, everyday language.
   - `distributions` - Profit distribution records per period
   - `users` and `sessions` - Authentication (managed by Replit Auth)
 
-### Authentication
+### Authentication & Authorization
 - **Provider**: Replit OpenID Connect (OIDC) authentication
 - **Session Storage**: PostgreSQL-backed sessions via connect-pg-simple
 - **Implementation**: Located in `server/replit_integrations/auth/`
 - **Protected Routes**: All API routes use `isAuthenticated` middleware
+
+### Role-Based Access Control (RBAC)
+- **User Roles**: Four role levels defined in `shared/models/auth.ts`
+  - `collector` (level 1): Can only record payments
+  - `viewer` (level 2): Read-only access to dashboard, reports, payments
+  - `owner` (level 3): Full access except user management
+  - `admin` (level 4): Full access including user management
+- **First User**: The first user to register automatically becomes admin
+- **Middleware**: Role-based middleware in `server/replit_integrations/auth/replitAuth.ts`
+  - `canRecordPayment` - collectors, owners, admins
+  - `canView` - viewers, owners, admins
+  - `canEdit` - owners, admins
+  - `isAdmin` - admins only
+- **Frontend Protection**: Sidebar dynamically shows/hides menu items based on role
+- **Admin Page**: User management at `/users` for role assignment
 
 ### File Storage
 - **Service**: Google Cloud Storage via Replit Object Storage integration
