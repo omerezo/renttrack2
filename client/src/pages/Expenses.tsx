@@ -17,27 +17,13 @@ import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
-import { useDashboardStats } from "@/hooks/use-stats";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Expenses() {
   const { t, i18n } = useTranslation();
   const { data: expenses, isLoading } = useExpenses();
-  const { data: stats } = useDashboardStats();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isWalletOpen, setIsWalletOpen] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState<string>("general");
-  const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
-  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
-
-  const { data: monthStats } = useQuery<any>({
-    queryKey: ["/api/stats/dashboard", { month: selectedMonth, year: selectedYear }],
-    queryFn: async () => {
-      const res = await fetch(`/api/stats/dashboard?month=${selectedMonth}&year=${selectedYear}`);
-      if (!res.ok) throw new Error("Failed to fetch stats");
-      return res.json();
-    }
-  });
 
   const queryClient = useQueryClient();
 
@@ -68,25 +54,12 @@ export default function Expenses() {
   }, [t, customWallets]);
 
   const currentWallet = wallets.find(w => w.id === selectedWallet);
-  const isWaqfWallet = selectedWallet === "رعاية الوقف" || selectedWallet === "وقف مسجد الأبيض" || selectedWallet === "وقف المسجد الإسلامي";
 
   const filteredExpenses = useMemo(() => {
-    return expenses?.filter(e => {
-      const matchesWallet = (e as any).walletType === selectedWallet;
-      if (!matchesWallet) return false;
-      
-      const date = new Date(e.createdAt!);
-      const monthName = date.toLocaleString('en-US', { month: 'long' });
-      return monthName === selectedMonth && date.getFullYear() === selectedYear;
-    }) || [];
-  }, [expenses, selectedWallet, selectedMonth, selectedYear]);
+    return expenses?.filter(e => (e as any).walletType === selectedWallet) || [];
+  }, [expenses, selectedWallet]);
 
-  const autoAllocation = useMemo(() => {
-    if (!isWaqfWallet || !currentWallet?.percentage || !monthStats?.totalCollectedThisMonth) return 0;
-    return monthStats.totalCollectedThisMonth * (currentWallet.percentage / 100);
-  }, [isWaqfWallet, currentWallet, monthStats]);
-
-  const totalAllocated = filteredExpenses.reduce((sum, e) => sum + (e.status === 'allocated' ? Number(e.amount) : 0), 0) + autoAllocation;
+  const totalAllocated = filteredExpenses.reduce((sum, e) => sum + (e.status === 'allocated' ? Number(e.amount) : 0), 0);
   const totalConsumed = filteredExpenses.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0);
   const balance = totalAllocated - totalConsumed;
 
@@ -121,7 +94,6 @@ export default function Expenses() {
               <tr><th>${t("date")}</th><th>${t("description")}</th><th>${t("type")}</th><th>${t("amount")}</th></tr>
             </thead>
             <tbody>
-              ${isWaqfWallet ? `<tr><td>${format(new Date(), 'dd/MM/yyyy')}</td><td>Real-time Distribution</td><td>${t("topup")}</td><td class="amount-pos">${autoAllocation.toLocaleString()}</td></tr>` : ''}
               ${filteredExpenses.map(e => `
                 <tr>
                   <td>${format(new Date(e.createdAt!), 'dd/MM/yyyy')}</td>
@@ -147,24 +119,6 @@ export default function Expenses() {
           <div>
             <h1 className="text-3xl font-bold font-display text-foreground">{t("expense_wallet")}</h1>
             <div className="flex flex-wrap gap-2 mt-4">
-              <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-lg">
-                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className="w-[140px] h-8 font-arabic bg-transparent border-none shadow-none"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {["January","February","March","April","May","June","July","August","September","October","November","December"].map(m => (
-                      <SelectItem key={m} value={m} className="font-arabic">{t(m.toLowerCase())}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Input 
-                  type="number" 
-                  value={selectedYear} 
-                  onChange={e => setSelectedYear(parseInt(e.target.value))} 
-                  className="w-20 h-8 bg-transparent border-none shadow-none"
-                />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 mt-2">
               {wallets.map(w => (
                 <Button 
                   key={w.id}
@@ -214,17 +168,8 @@ export default function Expenses() {
           <div className="p-6 border-b border-border"><h3 className="font-semibold text-lg">{t("transaction_history")} - {currentWallet?.name}</h3></div>
           <div className="divide-y divide-border">
             {isLoading ? <div className="p-6 text-center">{t("loading")}</div> : 
-             (filteredExpenses.length === 0 && !isWaqfWallet) ? <div className="p-6 text-center text-muted-foreground">{t("no_records")}</div> :
+             (filteredExpenses.length === 0) ? <div className="p-6 text-center text-muted-foreground">{t("no_records")}</div> :
              <>
-               {isWaqfWallet && autoAllocation > 0 && (
-                 <div className="p-4 flex items-center justify-between bg-muted/20">
-                   <div className="flex items-center gap-4">
-                     <div className="h-10 w-10 rounded-full flex items-center justify-center bg-emerald-100 text-emerald-600"><Plus size={18} /></div>
-                     <div><p className="font-medium font-arabic">{t("current_month_distribution")}</p><p className="text-xs text-muted-foreground">Real-time update</p></div>
-                   </div>
-                   <span className="font-bold text-emerald-600">+{autoAllocation.toLocaleString()}</span>
-                 </div>
-               )}
                {filteredExpenses.map((expense) => (
                  <div key={expense.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
                    <div className="flex items-center gap-4">
@@ -254,7 +199,7 @@ export default function Expenses() {
               </div>
               <Button className="w-full" onClick={() => {
                 const name = (document.getElementById('new-wallet-name') as HTMLInputElement).value;
-                if(name) createWalletMutation.mutate(name, { onSuccess: () => { setIsWalletOpen(false); useToast().toast({ title: t("success"), description: t("wallet_created") }); } });
+                if(name) createWalletMutation.mutate(name, { onSuccess: () => { setIsWalletOpen(false); queryClient.invalidateQueries({ queryKey: ["/api/wallets"] }); } });
               }} disabled={createWalletMutation.isPending}>{t("create_wallet")}</Button>
             </div>
           </DialogContent>

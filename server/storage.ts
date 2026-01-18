@@ -166,6 +166,27 @@ export class DatabaseStorage implements IStorage {
 
   async createDistribution(insertDistribution: InsertDistribution): Promise<Distribution> {
     const [distribution] = await db.insert(distributions).values(insertDistribution).returning();
+    
+    // Automatically create expense records (top-ups) for waqf wallets
+    const waqfNames = ["رعاية الوقف", "وقف مسجد الأبيض", "وقف المسجد الإسلامي"];
+    const distData = Array.isArray(insertDistribution.distributionData) 
+      ? insertDistribution.distributionData 
+      : JSON.parse(insertDistribution.distributionData as string);
+
+    for (const item of distData) {
+      if (waqfNames.includes(item.name)) {
+        await db.insert(expenses).values({
+          userId: "system", // Or handle system user ID
+          amount: item.amount.toString(),
+          description: `${item.name} distribution for ${insertDistribution.month} ${insertDistribution.year}`,
+          status: "allocated",
+          walletType: item.name,
+          month: insertDistribution.month,
+          year: insertDistribution.year
+        });
+      }
+    }
+
     return distribution;
   }
 
