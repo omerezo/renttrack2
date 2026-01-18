@@ -36,7 +36,6 @@ export async function registerRoutes(
 
   app.post(api.stores.create.path, isAuthenticated, async (req, res) => {
     try {
-      // Coerce numeric types if needed (though client should send numbers)
       const input = api.stores.create.input.parse(req.body);
       const store = await storage.createStore(input);
       res.status(201).json(store);
@@ -170,17 +169,17 @@ export async function registerRoutes(
     const year = req.query.year ? Number(req.query.year) : undefined;
     
     if (month && year) {
-      const allStores = await storage.getStores();
+      const allStoresResult = await storage.getStores();
       const [totalStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores);
       const [activeStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores).where(eq(stores.isActive, true));
       
       const [collectedResult] = await db
-        .select({ total: sql<string>`sum(${payments.amount}::numeric)` })
+        .select({ total: sql<string>`sum(CAST(${payments.amount} AS NUMERIC))` })
         .from(payments)
         .where(and(eq(payments.month, month), eq(payments.year, year)));
 
       const [expectedResult] = await db
-        .select({ total: sql<string>`sum(${stores.monthlyRent}::numeric)` })
+        .select({ total: sql<string>`sum(CAST(${stores.monthlyRent} AS NUMERIC))` })
         .from(stores)
         .where(eq(stores.isActive, true));
 
@@ -197,7 +196,7 @@ export async function registerRoutes(
         expectedMonthlyRent: expectedRent,
         collectionPercentage: Math.round(collectionPercentage),
         recentPayments,
-        stores: allStores
+        stores: allStoresResult
       });
     }
 
@@ -206,8 +205,8 @@ export async function registerRoutes(
   });
 
   // Seed Data (if empty)
-  const stores = await storage.getStores();
-  if (stores.length === 0) {
+  const existingStores = await storage.getStores();
+  if (existingStores.length === 0) {
     console.log("Seeding data...");
     await storage.createStore({
       storeId: "STORE-1",
