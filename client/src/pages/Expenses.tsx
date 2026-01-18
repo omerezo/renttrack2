@@ -101,7 +101,7 @@ export default function Expenses() {
             <CardContent>
               <div className="text-xl lg:text-2xl font-bold text-rose-600 truncate">-{totalConsumed.toLocaleString()}</div>
             </CardContent>
-          </div>
+          </Card>
         </div>
 
         {/* List */}
