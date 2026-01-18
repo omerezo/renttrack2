@@ -173,15 +173,13 @@ export class DatabaseStorage implements IStorage {
       ? insertDistribution.distributionData 
       : JSON.parse(insertDistribution.distributionData as string);
 
-    console.log('Automating wallet funding for distribution:', insertDistribution.id, 'Data:', distData);
-
     for (const item of distData) {
       if (waqfNames.includes(item.name) && Number(item.amount) > 0) {
         console.log(`Funding wallet ${item.name} with ${item.amount}`);
         await db.insert(expenses).values({
           userId: "system",
           amount: item.amount.toString(),
-          description: `${item.name} distribution for ${insertDistribution.month} ${insertDistribution.year}`,
+          description: `${item.name} distribution_for ${insertDistribution.month} ${insertDistribution.year}`,
           status: "allocated",
           walletType: item.name,
           month: insertDistribution.month,

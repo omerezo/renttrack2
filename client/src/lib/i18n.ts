@@ -162,7 +162,8 @@ i18n
           "wallet_created": "Wallet created successfully",
           "statement_for": "Statement for",
           "balance": "Balance",
-          "no_transactions": "No transactions found for this period"
+          "no_transactions": "No transactions found for this period",
+          "distribution_for": "Distribution for"
         }
       },
       ar: {
@@ -316,7 +317,8 @@ i18n
           "wallet_created": "تم إنشاء المحفظة بنجاح",
           "statement_for": "كشف حساب لـ",
           "balance": "الرصيد",
-          "no_transactions": "لا توجد معاملات لهذه الفترة"
+          "no_transactions": "لا توجد معاملات لهذه الفترة",
+          "distribution_for": "توزيع لـ"
         }
       }
     }

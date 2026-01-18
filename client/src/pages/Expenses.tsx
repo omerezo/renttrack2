@@ -54,6 +54,7 @@ export default function Expenses() {
   }, [t, customWallets]);
 
   const currentWallet = wallets.find(w => w.id === selectedWallet);
+  const isWaqfWallet = selectedWallet === "رعاية الوقف" || selectedWallet === "وقف مسجد الأبيض" || selectedWallet === "وقف المسجد الإسلامي";
 
   const filteredExpenses = useMemo(() => {
     return expenses?.filter(e => (e as any).walletType === selectedWallet) || [];
@@ -97,7 +98,9 @@ export default function Expenses() {
               ${filteredExpenses.map(e => `
                 <tr>
                   <td>${format(new Date(e.createdAt!), 'dd/MM/yyyy')}</td>
-                  <td>${e.description}</td>
+                  <td>${e.description.includes("distribution_for") ? 
+                    `${t(e.walletType === "رعاية الوقف" ? "waqf_care" : e.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : "elobied_mosque_waqf")} ${t("distribution_for")} ${t(e.month?.toLowerCase() || "")} ${e.year}` : 
+                    e.description}</td>
                   <td>${e.status === 'allocated' ? t("topup") : t("expense")}</td>
                   <td class="${e.status === 'allocated' ? 'amount-pos' : 'amount-neg'}">${e.status === 'allocated' ? '+' : '-'}${Number(e.amount).toLocaleString()}</td>
                 </tr>
@@ -176,11 +179,30 @@ export default function Expenses() {
                      <div className={`h-10 w-10 rounded-full flex items-center justify-center ${expense.status === 'allocated' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}`}>
                        {expense.status === 'allocated' ? <Plus size={18} /> : <Wallet size={18} />}
                      </div>
-                     <div><p className="font-medium font-arabic">{expense.description}</p><p className="text-xs text-muted-foreground">{format(new Date(expense.createdAt!), 'MMM d, yyyy')}</p></div>
+                     <div>
+                       <p className="font-medium font-arabic">
+                         {expense.description.includes("distribution_for") ? (
+                           <>
+                             {t(expense.walletType === "رعاية الوقف" ? "waqf_care" : 
+                               expense.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : 
+                               "elobied_mosque_waqf")} {" "}
+                             {t("distribution_for")} {" "}
+                             {t(expense.month?.toLowerCase() || "")} {expense.year}
+                           </>
+                         ) : (
+                           expense.description
+                         )}
+                       </p>
+                       <p className="text-xs text-muted-foreground">{format(new Date(expense.createdAt!), 'MMM d, yyyy')}</p>
+                     </div>
                    </div>
                    <div className="flex items-center gap-4">
                      <span className={`font-bold ${expense.status === 'allocated' ? 'text-emerald-600' : 'text-rose-600'}`}>{expense.status === 'allocated' ? '+' : '-'}{Number(expense.amount).toLocaleString()}</span>
-                     <DeleteExpenseButton id={expense.id} />
+                     {expense.walletType === "general" || !isWaqfWallet ? (
+                       <DeleteExpenseButton id={expense.id} />
+                     ) : (
+                       expense.status !== "allocated" && <DeleteExpenseButton id={expense.id} />
+                     )}
                    </div>
                  </div>
                ))}
