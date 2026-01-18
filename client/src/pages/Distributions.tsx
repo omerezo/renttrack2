@@ -95,7 +95,7 @@ export default function Distributions() {
         <head>
           <title>${t("distribution_report")}</title>
           <style>
-            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; }
+            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; text-align: ${isArabic ? 'right' : 'left'}; }
             .header { text-align: center; border-bottom: 1px solid #ccc; margin-bottom: 20px; padding-bottom: 10px; }
             .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 10px; }
             .item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #eee; }
@@ -122,21 +122,31 @@ export default function Distributions() {
       </html>
     `);
     printWindow.document.close();
-    printWindow.print();
+    setTimeout(() => {
+      printWindow.print();
+    }, 500);
   };
 
   const handlePrintMonthlyReport = () => {
-    if (!distributions || distributions.length === 0) {
-      toast({ title: t("error"), description: t("no_records"), variant: "destructive" });
-      return;
-    }
+    const dist = distributions?.find(d => d.month === reportMonth && d.year.toString() === reportYear);
     
-    const dist = distributions.find(d => d.month === reportMonth && d.year.toString() === reportYear);
-    if (!dist) {
-      toast({ title: t("error"), description: t("no_records"), variant: "destructive" });
-      return;
+    if (dist) {
+      handlePrintHistory(dist);
+    } else {
+      const distributionData = STAKEHOLDERS_CONFIG.map(s => ({
+        name: s.name,
+        percentage: s.percentage,
+        amount: totalToDistribute * (s.percentage / 100)
+      }));
+      
+      const previewDist = {
+        month: reportMonth,
+        year: parseInt(reportYear),
+        totalCollected: totalToDistribute.toString(),
+        distributionData
+      };
+      handlePrintHistory(previewDist);
     }
-    handlePrintHistory(dist);
   };
 
   const handlePrintHistory = (d: any) => {
@@ -151,7 +161,7 @@ export default function Distributions() {
         <head>
           <title>${t("distribution_report")}</title>
           <style>
-            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; }
+            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; text-align: ${isArabic ? 'right' : 'left'}; }
             .header { text-align: center; border-bottom: 1px solid #ccc; margin-bottom: 20px; padding-bottom: 10px; }
             .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 10px; }
             .item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #eee; }
@@ -178,35 +188,30 @@ export default function Distributions() {
       </html>
     `);
     printWindow.document.close();
-    printWindow.print();
+    setTimeout(() => {
+      printWindow.print();
+    }, 500);
   };
 
   const handlePrintAnnual = () => {
-    if (!distributions || distributions.length === 0) {
-      toast({ title: t("error"), description: t("no_records"), variant: "destructive" });
-      return;
-    }
-    
     const yearInt = parseInt(reportYear);
-    const yearDistributions = distributions.filter(d => d.year === yearInt);
-    
-    if (yearDistributions.length === 0) {
-      toast({ title: t("error"), description: t("no_records"), variant: "destructive" });
-      return;
-    }
-
-    const totalYearly = yearDistributions.reduce((sum, d) => sum + Number(d.totalCollected), 0);
+    const yearDistributions = distributions?.filter(d => d.year === yearInt) || [];
     
     const yearlyBreakdown: Record<string, { amount: number, percentage: number }> = {};
+    STAKEHOLDERS_CONFIG.forEach(s => {
+      yearlyBreakdown[s.name] = { amount: 0, percentage: s.percentage };
+    });
+
     yearDistributions.forEach(d => {
       const data = Array.isArray(d.distributionData) ? d.distributionData : [];
       data.forEach((item: any) => {
-        if (!yearlyBreakdown[item.name]) {
-          yearlyBreakdown[item.name] = { amount: 0, percentage: Number(item.percentage) };
+        if (yearlyBreakdown[item.name]) {
+          yearlyBreakdown[item.name].amount += Number(item.amount);
         }
-        yearlyBreakdown[item.name].amount += Number(item.amount);
       });
     });
+
+    const totalYearly = Object.values(yearlyBreakdown).reduce((sum, d) => sum + d.amount, 0);
 
     const isArabic = i18n.language === 'ar';
     const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
@@ -219,7 +224,7 @@ export default function Distributions() {
         <head>
           <title>${t("annual_distribution_report")}</title>
           <style>
-            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; }
+            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; text-align: ${isArabic ? 'right' : 'left'}; }
             .header { text-align: center; border-bottom: 1px solid #ccc; margin-bottom: 20px; padding-bottom: 10px; }
             .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 10px; }
             .item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #eee; }
@@ -246,7 +251,9 @@ export default function Distributions() {
       </html>
     `);
     printWindow.document.close();
-    printWindow.print();
+    setTimeout(() => {
+      printWindow.print();
+    }, 500);
   };
 
   return (
@@ -264,7 +271,6 @@ export default function Distributions() {
           </div>
         </div>
 
-        {/* Current Month Distribution View */}
         <Card className="print:border-none print:shadow-none">
           <CardHeader className="flex flex-row items-center justify-between print:pb-2">
             <div>
@@ -291,7 +297,6 @@ export default function Distributions() {
           </CardContent>
         </Card>
 
-        {/* Print Reports Section */}
         <Card className="print:hidden">
           <CardHeader>
             <CardTitle>{t("reports")}</CardTitle>
@@ -332,7 +337,6 @@ export default function Distributions() {
           </CardContent>
         </Card>
 
-        {/* Calculation Modal */}
         <Dialog open={showCalculator} onOpenChange={setShowCalculator}>
           <DialogContent className="sm:max-w-[600px]">
              <div className="space-y-6">
