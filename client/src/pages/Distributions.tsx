@@ -35,7 +35,7 @@ export default function Distributions() {
     'July','August','September','October','November','December'
   ];
   
-  const years = Array.from({ length: 5 }, (_, i) => (new Date().getFullYear() - 2 + i).toString());
+  const years = Array.from({ length: 10 }, (_, i) => (new Date().getFullYear() - 5 + i).toString());
 
   const totalToDistribute = manualAmount ? Number(manualAmount) : (stats?.totalCollectedThisMonth || 0);
 
@@ -95,12 +95,42 @@ export default function Distributions() {
         <head>
           <title>${t("distribution_report")}</title>
           <style>
-            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; text-align: ${isArabic ? 'right' : 'left'}; }
-            .header { text-align: center; border-bottom: 1px solid #ccc; margin-bottom: 20px; padding-bottom: 10px; }
-            .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 10px; }
-            .item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #eee; }
-            .total { font-size: 1.2em; font-weight: bold; margin-top: 10px; }
-            .timestamp { font-size: 0.8em; color: #666; margin-top: 20px; }
+            @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+            body { 
+              font-family: ${isArabic ? "'Cairo', sans-serif" : "sans-serif"}; 
+              padding: 40px; 
+              direction: ${isArabic ? 'rtl' : 'ltr'}; 
+              text-align: ${isArabic ? 'right' : 'left'};
+              max-width: 800px;
+              margin: 0 auto;
+              color: #333;
+            }
+            .header { text-align: center; border-bottom: 2px solid #333; margin-bottom: 30px; padding-bottom: 20px; }
+            .header h1 { margin: 0; font-size: 24px; }
+            .header h2 { margin: 10px 0 0; font-size: 18px; color: #666; }
+            .report-info { margin-bottom: 20px; font-weight: bold; font-size: 1.1em; display: flex; justify-content: space-between; }
+            .grid { border: 1px solid #eee; }
+            .item { 
+              display: flex; 
+              justify-content: space-between; 
+              padding: 8px 15px; 
+              border-bottom: 1px solid #eee;
+              gap: 10px;
+            }
+            .item:last-child { border-bottom: none; }
+            .item:nth-child(even) { background-color: #f9f9f9; }
+            .item span:first-child { flex: 1; }
+            .item span:last-child { font-weight: bold; min-width: 100px; text-align: ${isArabic ? 'left' : 'right'}; }
+            .total { 
+              font-size: 1.4em; 
+              font-weight: bold; 
+              margin-top: 20px; 
+              padding: 10px 15px;
+              background-color: #eee;
+              display: flex;
+              justify-content: space-between;
+            }
+            .timestamp { font-size: 0.8em; color: #999; margin-top: 40px; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
           </style>
         </head>
         <body>
@@ -108,7 +138,10 @@ export default function Distributions() {
             <h1>${t("app_title")}</h1>
             <h2>${t("distribution_report")} - ${t(selectedMonth.toLowerCase())} ${selectedYear}</h2>
           </div>
-          <div class="total">${t("total_to_distribute")}: ${totalToDistribute.toLocaleString()}</div>
+          <div class="report-info">
+             <span>${t("month")}: ${t(selectedMonth.toLowerCase())}</span>
+             <span>${t("year")}: ${selectedYear}</span>
+          </div>
           <div class="grid">
             ${STAKEHOLDERS_CONFIG.map(s => `
               <div class="item">
@@ -116,6 +149,10 @@ export default function Distributions() {
                 <span>${(totalToDistribute * (s.percentage/100)).toLocaleString()}</span>
               </div>
             `).join('')}
+          </div>
+          <div class="total">
+            <span>${t("total_distributed")}</span>
+            <span>${totalToDistribute.toLocaleString()}</span>
           </div>
           <div class="timestamp">${t("printed_on")}: ${timestamp}</div>
         </body>
@@ -161,12 +198,42 @@ export default function Distributions() {
         <head>
           <title>${t("distribution_report")}</title>
           <style>
-            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; text-align: ${isArabic ? 'right' : 'left'}; }
-            .header { text-align: center; border-bottom: 1px solid #ccc; margin-bottom: 20px; padding-bottom: 10px; }
-            .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 10px; }
-            .item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #eee; }
-            .total { font-size: 1.2em; font-weight: bold; margin-top: 10px; }
-            .timestamp { font-size: 0.8em; color: #666; margin-top: 20px; }
+            @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+            body { 
+              font-family: ${isArabic ? "'Cairo', sans-serif" : "sans-serif"}; 
+              padding: 40px; 
+              direction: ${isArabic ? 'rtl' : 'ltr'}; 
+              text-align: ${isArabic ? 'right' : 'left'};
+              max-width: 800px;
+              margin: 0 auto;
+              color: #333;
+            }
+            .header { text-align: center; border-bottom: 2px solid #333; margin-bottom: 30px; padding-bottom: 20px; }
+            .header h1 { margin: 0; font-size: 24px; }
+            .header h2 { margin: 10px 0 0; font-size: 18px; color: #666; }
+            .report-info { margin-bottom: 20px; font-weight: bold; font-size: 1.1em; display: flex; justify-content: space-between; }
+            .grid { border: 1px solid #eee; }
+            .item { 
+              display: flex; 
+              justify-content: space-between; 
+              padding: 8px 15px; 
+              border-bottom: 1px solid #eee;
+              gap: 10px;
+            }
+            .item:last-child { border-bottom: none; }
+            .item:nth-child(even) { background-color: #f9f9f9; }
+            .item span:first-child { flex: 1; }
+            .item span:last-child { font-weight: bold; min-width: 100px; text-align: ${isArabic ? 'left' : 'right'}; }
+            .total { 
+              font-size: 1.4em; 
+              font-weight: bold; 
+              margin-top: 20px; 
+              padding: 10px 15px;
+              background-color: #eee;
+              display: flex;
+              justify-content: space-between;
+            }
+            .timestamp { font-size: 0.8em; color: #999; margin-top: 40px; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
           </style>
         </head>
         <body>
@@ -174,7 +241,10 @@ export default function Distributions() {
             <h1>${t("app_title")}</h1>
             <h2>${t("distribution_report")} - ${t(d.month.toLowerCase())} ${d.year}</h2>
           </div>
-          <div class="total">${t("total_distributed")}: ${Number(d.totalCollected).toLocaleString()}</div>
+          <div class="report-info">
+             <span>${t("month")}: ${t(d.month.toLowerCase())}</span>
+             <span>${t("year")}: ${d.year}</span>
+          </div>
           <div class="grid">
             ${(d.distributionData as any[]).map(s => `
               <div class="item">
@@ -182,6 +252,10 @@ export default function Distributions() {
                 <span>${Number(s.amount).toLocaleString()}</span>
               </div>
             `).join('')}
+          </div>
+          <div class="total">
+            <span>${t("total_distributed")}</span>
+            <span>${Number(d.totalCollected).toLocaleString()}</span>
           </div>
           <div class="timestamp">${t("printed_on")}: ${timestamp}</div>
         </body>
@@ -202,14 +276,20 @@ export default function Distributions() {
       yearlyBreakdown[s.name] = { amount: 0, percentage: s.percentage };
     });
 
-    yearDistributions.forEach(d => {
-      const data = Array.isArray(d.distributionData) ? d.distributionData : [];
-      data.forEach((item: any) => {
-        if (yearlyBreakdown[item.name]) {
-          yearlyBreakdown[item.name].amount += Number(item.amount);
-        }
+    if (yearDistributions.length > 0) {
+      yearDistributions.forEach(d => {
+        const data = Array.isArray(d.distributionData) ? d.distributionData : [];
+        data.forEach((item: any) => {
+          if (yearlyBreakdown[item.name]) {
+            yearlyBreakdown[item.name].amount += Number(item.amount);
+          }
+        });
       });
-    });
+    } else {
+      STAKEHOLDERS_CONFIG.forEach(s => {
+        yearlyBreakdown[s.name].amount = totalToDistribute * (s.percentage / 100);
+      });
+    }
 
     const totalYearly = Object.values(yearlyBreakdown).reduce((sum, d) => sum + d.amount, 0);
 
@@ -224,12 +304,42 @@ export default function Distributions() {
         <head>
           <title>${t("annual_distribution_report")}</title>
           <style>
-            body { font-family: sans-serif; padding: 20px; direction: ${isArabic ? 'rtl' : 'ltr'}; text-align: ${isArabic ? 'right' : 'left'}; }
-            .header { text-align: center; border-bottom: 1px solid #ccc; margin-bottom: 20px; padding-bottom: 10px; }
-            .grid { display: grid; grid-template-cols: 1fr 1fr; gap: 10px; }
-            .item { display: flex; justify-content: space-between; padding: 5px; border-bottom: 1px solid #eee; }
-            .total { font-size: 1.2em; font-weight: bold; margin-top: 10px; }
-            .timestamp { font-size: 0.8em; color: #666; margin-top: 20px; }
+            @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+            body { 
+              font-family: ${isArabic ? "'Cairo', sans-serif" : "sans-serif"}; 
+              padding: 40px; 
+              direction: ${isArabic ? 'rtl' : 'ltr'}; 
+              text-align: ${isArabic ? 'right' : 'left'};
+              max-width: 800px;
+              margin: 0 auto;
+              color: #333;
+            }
+            .header { text-align: center; border-bottom: 2px solid #333; margin-bottom: 30px; padding-bottom: 20px; }
+            .header h1 { margin: 0; font-size: 24px; }
+            .header h2 { margin: 10px 0 0; font-size: 18px; color: #666; }
+            .report-info { margin-bottom: 20px; font-weight: bold; font-size: 1.1em; display: flex; justify-content: space-between; }
+            .grid { border: 1px solid #eee; }
+            .item { 
+              display: flex; 
+              justify-content: space-between; 
+              padding: 8px 15px; 
+              border-bottom: 1px solid #eee;
+              gap: 10px;
+            }
+            .item:last-child { border-bottom: none; }
+            .item:nth-child(even) { background-color: #f9f9f9; }
+            .item span:first-child { flex: 1; }
+            .item span:last-child { font-weight: bold; min-width: 100px; text-align: ${isArabic ? 'left' : 'right'}; }
+            .total { 
+              font-size: 1.4em; 
+              font-weight: bold; 
+              margin-top: 20px; 
+              padding: 10px 15px;
+              background-color: #eee;
+              display: flex;
+              justify-content: space-between;
+            }
+            .timestamp { font-size: 0.8em; color: #999; margin-top: 40px; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
           </style>
         </head>
         <body>
@@ -237,7 +347,9 @@ export default function Distributions() {
             <h1>${t("app_title")}</h1>
             <h2>${t("annual_distribution_report")} - ${reportYear}</h2>
           </div>
-          <div class="total">${t("total_distributed")}: ${totalYearly.toLocaleString()}</div>
+          <div class="report-info">
+            <span>${t("year")}: ${reportYear}</span>
+          </div>
           <div class="grid">
             ${Object.entries(yearlyBreakdown).map(([name, data]) => `
               <div class="item">
@@ -245,6 +357,10 @@ export default function Distributions() {
                 <span>${data.amount.toLocaleString()}</span>
               </div>
             `).join('')}
+          </div>
+          <div class="total">
+            <span>${t("total_distributed")}</span>
+            <span>${totalYearly.toLocaleString()}</span>
           </div>
           <div class="timestamp">${t("printed_on")}: ${timestamp}</div>
         </body>
