@@ -117,6 +117,31 @@ export class DatabaseStorage implements IStorage {
       rentAtTime: store ? store.monthlyRent : null
     };
     const [payment] = await db.insert(payments).values(paymentWithRent).returning();
+
+    // Automatically fund waqf wallets when a payment is recorded
+    const waqfWallets = [
+      { name: "رعاية الوقف", percentage: 5 },
+      { name: "وقف مسجد الأبيض", percentage: 14.8259375 },
+      { name: "وقف المسجد الإسلامي", percentage: 19.76791667 }
+    ];
+
+    for (const wallet of waqfWallets) {
+      const amount = (Number(payment.amount) * (wallet.percentage / 100)).toFixed(2);
+      if (Number(amount) > 0) {
+        const description = `distribution_for ${wallet.name} for ${payment.month} ${payment.year}`;
+        await db.insert(expenses).values({
+          userId: "system",
+          amount: amount,
+          description: description,
+          status: "allocated",
+          walletType: wallet.name,
+          month: payment.month,
+          year: payment.year,
+          date: new Date()
+        } as any);
+      }
+    }
+
     return payment;
   }
 
