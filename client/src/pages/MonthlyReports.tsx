@@ -123,7 +123,8 @@ export default function MonthlyReports() {
                 const payment = paymentMap.get(store.id);
                 const isPaid = !!payment;
                 const paidAmount = isPaid ? Number(payment.amount) : 0;
-                const expectedAmount = Number(store.monthlyRent);
+                // Use snapshot rent if available, otherwise current store rent
+                const expectedAmount = payment?.rentAtTime ? Number(payment.rentAtTime) : Number(store.monthlyRent);
                 const remainingAmount = Math.max(0, expectedAmount - paidAmount);
                 const isPartial = isPaid && paidAmount < expectedAmount;
 

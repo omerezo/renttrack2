@@ -27,6 +27,7 @@ export const payments = pgTable("payments", {
   month: text("month").notNull(), // e.g., "January"
   year: integer("year").notNull(),
   amount: numeric("amount").notNull(),
+  rentAtTime: numeric("rent_at_time"), // Snapshot of monthly rent when payment was made
   paymentMethod: text("payment_method").notNull(), // "Cash", "Bank Transfer", etc.
   receiptUrl: text("receipt_url"), // Object storage path
   remarks: text("remarks"),

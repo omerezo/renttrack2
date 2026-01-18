@@ -104,7 +104,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPayment(insertPayment: InsertPayment): Promise<Payment> {
-    const [payment] = await db.insert(payments).values(insertPayment).returning();
+    const store = await this.getStore(insertPayment.storeId);
+    const paymentWithRent = {
+      ...insertPayment,
+      rentAtTime: store ? store.monthlyRent : null
+    };
+    const [payment] = await db.insert(payments).values(paymentWithRent).returning();
     return payment;
   }
 
