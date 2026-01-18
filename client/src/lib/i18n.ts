@@ -137,7 +137,22 @@ i18n
           "september": "September",
           "october": "October",
           "november": "November",
-          "december": "December"
+          "december": "December",
+          "insufficient_balance": "Insufficient balance in this wallet",
+          "general_wallet": "General Wallet",
+          "expense": "Expense",
+          "topup": "Top-up",
+          "wallet": "Wallet",
+          "optional": "Optional",
+          "record_saved": "Record saved successfully",
+          "print_statement": "Print Statement",
+          "add_wallet": "Add Wallet",
+          "wallet_name": "Wallet Name",
+          "create_wallet": "Create Wallet",
+          "wallet_created": "Wallet created successfully",
+          "statement_for": "Statement for",
+          "balance": "Balance",
+          "no_transactions": "No transactions found for this period"
         }
       },
       ar: {
@@ -266,7 +281,22 @@ i18n
           "september": "سبتمبر",
           "october": "أكتوبر",
           "november": "نوفمبر",
-          "december": "ديسمبر"
+          "december": "ديسمبر",
+          "insufficient_balance": "الرصيد غير كافٍ في هذه المحفظة",
+          "general_wallet": "المحفظة العامة",
+          "expense": "مصروف",
+          "topup": "تغذية",
+          "wallet": "المحفظة",
+          "optional": "اختياري",
+          "record_saved": "تم حفظ السجل بنجاح",
+          "print_statement": "طباعة كشف حساب",
+          "add_wallet": "إضافة محفظة",
+          "wallet_name": "اسم المحفظة",
+          "create_wallet": "إنشاء محفظة",
+          "wallet_created": "تم إنشاء المحفظة بنجاح",
+          "statement_for": "كشف حساب لـ",
+          "balance": "الرصيد",
+          "no_transactions": "لا توجد معاملات لهذه الفترة"
         }
       }
     }

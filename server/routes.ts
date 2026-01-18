@@ -133,6 +133,22 @@ export async function registerRoutes(
     res.status(201).json(shareholder);
   });
 
+  // Wallets
+  app.get("/api/wallets", isAuthenticated, async (req, res) => {
+    const wallets = await storage.getWallets();
+    res.json(wallets);
+  });
+
+  app.post("/api/wallets", isAuthenticated, async (req, res) => {
+    try {
+      const input = req.body;
+      const wallet = await storage.createWallet(input);
+      res.status(201).json(wallet);
+    } catch (err) {
+      res.status(400).json({ message: "Invalid wallet data" });
+    }
+  });
+
   // Distributions
   app.get(api.distributions.list.path, isAuthenticated, async (req, res) => {
     const distributions = await storage.getDistributions();

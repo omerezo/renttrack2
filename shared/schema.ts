@@ -40,10 +40,23 @@ export const expenses = pgTable("expenses", {
   amount: numeric("amount").notNull(),
   description: text("description").notNull(),
   status: text("status").default("allocated"), // 'allocated' | 'consumed'
-  walletType: text("wallet_type").default("general"), // 'general' | 'رعاية الوقف' | 'وقف مسجد الأبيض' | 'وقف المسجد الإسلامي'
+  walletType: text("wallet_type").default("general"), // 'general' | 'رعاية الوقف' | 'وقف مسجد الأبيض' | 'وقف المسجد الإسلامي' | custom names
+  month: text("month"), // Optional for automatic distributions
+  year: integer("year"), // Optional for automatic distributions
   date: timestamp("date").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export const wallets = pgTable("wallets", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  isCustom: boolean("is_custom").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWalletSchema = createInsertSchema(wallets).omit({ id: true, createdAt: true });
+export type WalletEntity = typeof wallets.$inferSelect;
+export type InsertWallet = z.infer<typeof insertWalletSchema>;
 
 export const shareholders = pgTable("shareholders", {
   id: serial("id").primaryKey(),

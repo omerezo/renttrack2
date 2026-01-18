@@ -5,6 +5,7 @@ import {
   expenses,
   shareholders,
   distributions,
+  wallets,
   type Store,
   type InsertStore,
   type Payment,
@@ -15,7 +16,9 @@ import {
   type InsertShareholder,
   type Distribution,
   type InsertDistribution,
-  type DashboardStats
+  type DashboardStats,
+  type WalletEntity,
+  type InsertWallet
 } from "@shared/schema";
 import { eq, desc, sql, and } from "drizzle-orm";
 
@@ -37,6 +40,10 @@ export interface IStorage {
   createExpense(expense: InsertExpense): Promise<Expense>;
   updateExpense(id: number, expense: Partial<InsertExpense>): Promise<Expense>;
   deleteExpense(id: number): Promise<void>;
+
+  // Wallets
+  getWallets(): Promise<WalletEntity[]>;
+  createWallet(wallet: InsertWallet): Promise<WalletEntity>;
 
   // Shareholders
   getShareholders(): Promise<Shareholder[]>;
@@ -90,7 +97,7 @@ export class DatabaseStorage implements IStorage {
       if (filters.storeId) conditions.push(eq(payments.storeId, filters.storeId));
       
       if (conditions.length > 0) {
-        // @ts-ignore - complex generic types issues with drizzle's 'and'
+        // @ts-ignore
         query = query.where(and(...conditions));
       }
     }
@@ -132,6 +139,16 @@ export class DatabaseStorage implements IStorage {
     await db.delete(expenses).where(eq(expenses.id, id));
   }
 
+  // Wallets
+  async getWallets(): Promise<WalletEntity[]> {
+    return await db.select().from(wallets);
+  }
+
+  async createWallet(insertWallet: InsertWallet): Promise<WalletEntity> {
+    const [wallet] = await db.insert(wallets).values(insertWallet).returning();
+    return wallet;
+  }
+
   // Shareholders
   async getShareholders(): Promise<Shareholder[]> {
     return await db.select().from(shareholders);
@@ -149,26 +166,6 @@ export class DatabaseStorage implements IStorage {
 
   async createDistribution(insertDistribution: InsertDistribution): Promise<Distribution> {
     const [distribution] = await db.insert(distributions).values(insertDistribution).returning();
-    
-    // Automatically fund waqf wallets if they are in the distribution
-    const data = Array.isArray(insertDistribution.distributionData) 
-      ? insertDistribution.distributionData 
-      : [];
-      
-    const waqfEntities = ["رعاية الوقف", "وقف مسجد الأبيض", "وقف المسجد الإسلامي"];
-    
-    for (const item of data as any[]) {
-      if (waqfEntities.includes(item.name)) {
-        await db.insert(expenses).values({
-          userId: "system", // System generated
-          amount: item.amount.toString(),
-          description: `Distribution for ${item.name} - ${insertDistribution.month} ${insertDistribution.year}`,
-          status: "allocated",
-          walletType: item.name,
-        });
-      }
-    }
-    
     return distribution;
   }
 
@@ -178,7 +175,6 @@ export class DatabaseStorage implements IStorage {
     const [totalStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores);
     const [activeStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores).where(eq(stores.isActive, true));
     
-    // Calculate total collected this month
     const currentMonth = new Date().toLocaleString('default', { month: 'long' });
     const currentYear = new Date().getFullYear();
     
@@ -187,7 +183,6 @@ export class DatabaseStorage implements IStorage {
       .from(payments)
       .where(and(eq(payments.month, currentMonth), eq(payments.year, currentYear)));
 
-    // Expected monthly rent - Only for active stores
     const [expectedResult] = await db
       .select({ total: sql<number>`sum(${stores.monthlyRent})` })
       .from(stores)
