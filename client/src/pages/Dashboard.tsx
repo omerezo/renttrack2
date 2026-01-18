@@ -158,24 +158,24 @@ export default function Dashboard() {
           {/* Recent Payments Section */}
           <Card className="lg:col-span-3 border-border/60 shadow-sm">
             <CardHeader>
-              <CardTitle>Recent Payments</CardTitle>
+              <CardTitle>{t("recent_payments")}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-hidden">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-center">Store</TableHead>
-                      <TableHead className="text-center">Amount</TableHead>
-                      <TableHead className="text-center">Remaining</TableHead>
-                      <TableHead className="text-center">Date</TableHead>
+                      <TableHead className="text-center">{t("store")}</TableHead>
+                      <TableHead className="text-center">{t("amount")}</TableHead>
+                      <TableHead className="text-center">{t("remaining")}</TableHead>
+                      <TableHead className="text-center">{t("date")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
-                      <TableRow><TableCell colSpan={4} className="text-center h-24">Loading...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-center h-24">{t("loading")}</TableCell></TableRow>
                     ) : stats?.recentPayments?.length === 0 ? (
-                      <TableRow><TableCell colSpan={4} className="text-center h-24">No recent payments</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-center h-24">{t("no_records")}</TableCell></TableRow>
                     ) : (
                       stats?.recentPayments?.map((payment: any) => {
                         const store = (stats as any)?.stores?.find((s: any) => s.id === payment.storeId);
@@ -185,7 +185,7 @@ export default function Dashboard() {
                         
                         return (
                           <TableRow key={payment.id}>
-                            <TableCell className="font-medium text-center">Store #{payment.storeId}</TableCell>
+                            <TableCell className="font-medium text-center font-arabic">{store?.name || `Store #${payment.storeId}`}</TableCell>
                             <TableCell className="text-center">{paid.toLocaleString()}</TableCell>
                             <TableCell className="text-center">{remaining.toLocaleString()}</TableCell>
                             <TableCell className="text-center text-muted-foreground text-xs">
