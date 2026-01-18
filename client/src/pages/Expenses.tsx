@@ -16,6 +16,8 @@ import { useState } from "react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 
+import { z } from "zod";
+
 export default function Expenses() {
   const { t } = useTranslation();
   const { data: expenses, isLoading } = useExpenses();
