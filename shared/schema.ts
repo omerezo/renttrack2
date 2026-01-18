@@ -40,6 +40,7 @@ export const expenses = pgTable("expenses", {
   amount: numeric("amount").notNull(),
   description: text("description").notNull(),
   status: text("status").default("allocated"), // 'allocated' | 'consumed'
+  walletType: text("wallet_type").default("general"), // 'general' | 'رعاية الوقف' | 'وقف مسجد االبيض' | 'وقف المركز السالمي'
   date: timestamp("date").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
 });

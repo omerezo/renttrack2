@@ -20,9 +20,19 @@ export default function Expenses() {
   const { t } = useTranslation();
   const { data: expenses, isLoading } = useExpenses();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [selectedWallet, setSelectedWallet] = useState<string>("general");
 
-  const totalAllocated = expenses?.reduce((sum, e) => sum + (e.status === 'allocated' ? Number(e.amount) : 0), 0) || 0;
-  const totalConsumed = expenses?.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0) || 0;
+  const wallets = [
+    { id: "general", name: t("general_wallet") },
+    { id: "رعاية الوقف", name: "رعاية الوقف" },
+    { id: "وقف مسجد االبيض", name: "وقف مسجد االبيض" },
+    { id: "وقف المركز السالمي", name: "وقف المركز السالمي" }
+  ];
+
+  const filteredExpenses = expenses?.filter(e => (e as any).walletType === selectedWallet) || [];
+
+  const totalAllocated = filteredExpenses.reduce((sum, e) => sum + (e.status === 'allocated' ? Number(e.amount) : 0), 0);
+  const totalConsumed = filteredExpenses.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0);
   const balance = totalAllocated - totalConsumed;
 
   return (
@@ -31,14 +41,29 @@ export default function Expenses() {
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-3xl font-bold font-display text-foreground">{t("expense_wallet")}</h1>
-            <p className="text-muted-foreground mt-1">{t("operational_funds")}</p>
+            <div className="flex gap-2 mt-2">
+              {wallets.map(w => (
+                <Button 
+                  key={w.id}
+                  variant={selectedWallet === w.id ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedWallet(w.id)}
+                  className="font-arabic"
+                >
+                  {w.name}
+                </Button>
+              ))}
+            </div>
           </div>
           <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
               <Button size="lg"><Plus className="mr-2 h-4 w-4" /> {t("add_record")}</Button>
             </DialogTrigger>
             <DialogContent>
-              <ExpenseForm onSuccess={() => setIsAddOpen(false)} />
+              <ExpenseForm 
+                onSuccess={() => setIsAddOpen(false)} 
+                defaultWallet={selectedWallet}
+              />
             </DialogContent>
           </Dialog>
         </div>
@@ -51,41 +76,43 @@ export default function Expenses() {
                 <div className="p-3 bg-white/10 rounded-xl"><Wallet size={24} /></div>
                 <div>
                   <p className="text-sm opacity-80 font-medium">{t("available_balance")}</p>
-                  <h3 className="text-3xl font-bold tracking-tight">${balance.toLocaleString()}</h3>
+                  <h3 className="text-3xl font-bold tracking-tight">{balance.toLocaleString()}</h3>
                 </div>
               </div>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("total_allocated")}</CardTitle></CardHeader>
-            <CardContent><div className="text-2xl font-bold text-emerald-600">+${totalAllocated.toLocaleString()}</div></CardContent>
+            <CardContent><div className="text-2xl font-bold text-emerald-600">+{totalAllocated.toLocaleString()}</div></CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("total_consumed")}</CardTitle></CardHeader>
-            <CardContent><div className="text-2xl font-bold text-rose-600">-${totalConsumed.toLocaleString()}</div></CardContent>
+            <CardContent><div className="text-2xl font-bold text-rose-600">-{totalConsumed.toLocaleString()}</div></CardContent>
           </Card>
         </div>
 
         {/* List */}
         <div className="bg-card rounded-xl border border-border shadow-sm">
-          <div className="p-6 border-b border-border"><h3 className="font-semibold text-lg">{t("transaction_history")}</h3></div>
+          <div className="p-6 border-b border-border">
+            <h3 className="font-semibold text-lg">{t("transaction_history")} - {wallets.find(w => w.id === selectedWallet)?.name}</h3>
+          </div>
           <div className="divide-y divide-border">
             {isLoading ? <div className="p-6 text-center">{t("loading")}</div> : 
-             expenses?.length === 0 ? <div className="p-6 text-center text-muted-foreground">{t("no_records")}</div> :
-             expenses?.map((expense) => (
+             filteredExpenses.length === 0 ? <div className="p-6 text-center text-muted-foreground">{t("no_records")}</div> :
+             filteredExpenses.map((expense) => (
                <div key={expense.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
                  <div className="flex items-center gap-4">
                    <div className={`h-10 w-10 rounded-full flex items-center justify-center ${expense.status === 'allocated' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}`}>
                      {expense.status === 'allocated' ? <Plus size={18} /> : <Wallet size={18} />}
                    </div>
                    <div>
-                     <p className="font-medium">{expense.description}</p>
+                     <p className="font-medium font-arabic">{expense.description}</p>
                      <p className="text-xs text-muted-foreground">{format(new Date(expense.createdAt!), 'MMM d, yyyy')}</p>
                    </div>
                  </div>
                  <div className="flex items-center gap-4">
                    <span className={`font-bold ${expense.status === 'allocated' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                     {expense.status === 'allocated' ? '+' : '-'}${Number(expense.amount).toLocaleString()}
+                     {expense.status === 'allocated' ? '+' : '-'}{Number(expense.amount).toLocaleString()}
                    </span>
                    <DeleteExpenseButton id={expense.id} />
                  </div>
@@ -99,27 +126,28 @@ export default function Expenses() {
   );
 }
 
-function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
+function ExpenseForm({ onSuccess, defaultWallet }: { onSuccess: () => void, defaultWallet: string }) {
   const { t } = useTranslation();
   const { mutate, isPending } = useCreateExpense();
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const form = useForm<InsertExpense>({
-    resolver: zodResolver(insertExpenseSchema),
+  const form = useForm<InsertExpense & { walletType: string }>({
+    resolver: zodResolver(insertExpenseSchema.extend({ walletType: z.string() })),
     defaultValues: {
       userId: user?.id || "",
       amount: "",
       description: "",
       status: "consumed",
+      walletType: defaultWallet,
     },
   });
 
-  const onSubmit = (data: InsertExpense) => {
+  const onSubmit = (data: any) => {
     if(!user?.id) return;
     mutate({ ...data, userId: user.id, amount: data.amount.toString() }, {
       onSuccess: () => {
-        toast({ title: "Success", description: "Expense record added" });
+        toast({ title: t("success"), description: t("record_saved") });
         onSuccess();
       }
     });
@@ -130,11 +158,32 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
+          name="walletType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t("wallet")}</FormLabel>
+              <FormControl>
+                <select 
+                  {...field} 
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-arabic"
+                >
+                  <option value="general">{t("general_wallet")}</option>
+                  <option value="رعاية الوقف">رعاية الوقف</option>
+                  <option value="وقف مسجد االبيض">وقف مسجد االبيض</option>
+                  <option value="وقف المركز السالمي">وقف المركز السالمي</option>
+                </select>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="description"
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t("description")}</FormLabel>
-              <FormControl><Input {...field} /></FormControl>
+              <FormControl><Input {...field} className="font-arabic" /></FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -163,8 +212,8 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
                     value={field.value || ""} 
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <option value="consumed">Expense (Consumed)</option>
-                    <option value="allocated">Top-up (Allocated)</option>
+                    <option value="consumed">{t("expense")}</option>
+                    <option value="allocated">{t("topup")}</option>
                   </select>
                 </FormControl>
                 <FormMessage />
