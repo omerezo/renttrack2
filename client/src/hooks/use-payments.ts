@@ -39,6 +39,7 @@ export function useCreatePayment() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.payments.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.stats.dashboard.path] });
+      queryClient.invalidateQueries({ queryKey: [api.expenses.list.path] });
     },
   });
 }

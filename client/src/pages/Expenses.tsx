@@ -61,14 +61,9 @@ export default function Expenses() {
       const walletTypeMatch = (e as any).walletType === selectedWallet;
       if (!walletTypeMatch) return false;
       
-      // For Waqf wallets, we only want to show distributions related to the wallet itself
-      if (isWaqfWallet) {
-        return e.description.includes("distribution_for") && e.walletType === selectedWallet;
-      }
-      
       return true;
     }) || [];
-  }, [expenses, selectedWallet, isWaqfWallet]);
+  }, [expenses, selectedWallet]);
 
   const totalAllocated = filteredExpenses.reduce((sum, e) => sum + (e.status === 'allocated' ? Number(e.amount) : 0), 0);
   const totalConsumed = filteredExpenses.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0);
@@ -255,7 +250,7 @@ function ExpenseForm({ onSuccess, defaultWallet, currentBalance, customWallets }
 
   const form = useForm<InsertExpense & { walletType: string }>({
     resolver: zodResolver(insertExpenseSchema.extend({ walletType: z.string() })),
-    defaultValues: { userId: user?.id || "", amount: "", description: "", status: "consumed", walletType: defaultWallet },
+    defaultValues: { userId: user?.id || "", amount: "", description: "", status: "consumed", walletType: defaultWallet, month: new Date().toLocaleString('en-US', { month: 'long' }), year: new Date().getFullYear() },
   });
 
   const onSubmit = (data: any) => {

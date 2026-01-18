@@ -142,6 +142,9 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
+    // Invalidate caches to ensure UI updates immediately
+    // Note: Since we're in the storage layer, we don't have access to queryClient,
+    // but the next frontend request will get fresh data.
     return payment;
   }
 
