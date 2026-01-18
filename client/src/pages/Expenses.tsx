@@ -67,6 +67,7 @@ export default function Expenses() {
               <ExpenseForm 
                 onSuccess={() => setIsAddOpen(false)} 
                 defaultWallet={selectedWallet}
+                currentBalance={balance}
               />
             </DialogContent>
           </Dialog>
@@ -74,25 +75,33 @@ export default function Expenses() {
 
         {/* Balance Card */}
         <div className="grid md:grid-cols-3 gap-6">
-          <Card className="bg-primary text-primary-foreground border-none shadow-lg shadow-primary/25">
+          <Card className="bg-primary text-primary-foreground border-none shadow-lg shadow-primary/25 overflow-hidden">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-3 bg-white/10 rounded-xl"><Wallet size={24} /></div>
-                <div>
-                  <p className="text-sm opacity-80 font-medium">{t("available_balance")}</p>
-                  <h3 className="text-3xl font-bold tracking-tight">{balance.toLocaleString()}</h3>
+                <div className="p-3 bg-white/10 rounded-xl shrink-0"><Wallet size={24} /></div>
+                <div className="min-w-0">
+                  <p className="text-sm opacity-80 font-medium truncate">{t("available_balance")}</p>
+                  <h3 className="text-2xl lg:text-3xl font-bold tracking-tight truncate">{balance.toLocaleString()}</h3>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("total_allocated")}</CardTitle></CardHeader>
-            <CardContent><div className="text-2xl font-bold text-emerald-600">+{totalAllocated.toLocaleString()}</div></CardContent>
+          <Card className="overflow-hidden">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground truncate">{t("total_allocated")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-xl lg:text-2xl font-bold text-emerald-600 truncate">+{totalAllocated.toLocaleString()}</div>
+            </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("total_consumed")}</CardTitle></CardHeader>
-            <CardContent><div className="text-2xl font-bold text-rose-600">-{totalConsumed.toLocaleString()}</div></CardContent>
-          </Card>
+          <Card className="overflow-hidden">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground truncate">{t("total_consumed")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-xl lg:text-2xl font-bold text-rose-600 truncate">-{totalConsumed.toLocaleString()}</div>
+            </CardContent>
+          </div>
         </div>
 
         {/* List */}
@@ -130,7 +139,7 @@ export default function Expenses() {
   );
 }
 
-function ExpenseForm({ onSuccess, defaultWallet }: { onSuccess: () => void, defaultWallet: string }) {
+function ExpenseForm({ onSuccess, defaultWallet, currentBalance }: { onSuccess: () => void, defaultWallet: string, currentBalance: number }) {
   const { t } = useTranslation();
   const { mutate, isPending } = useCreateExpense();
   const { user } = useAuth();
@@ -152,11 +161,23 @@ function ExpenseForm({ onSuccess, defaultWallet }: { onSuccess: () => void, defa
   const onSubmit = (data: any) => {
     if(!user?.id) return;
     
+    const amount = Number(data.amount);
+
     // Safety check: Don't allow manual top-ups for waqf wallets
     if (isWaqfWallet && data.status === 'allocated') {
       toast({ 
         title: t("error"), 
         description: "Waqf wallets can only be funded from distributions",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // New check: Prevent consuming more than available credit
+    if (data.status === 'consumed' && amount > currentBalance) {
+      toast({ 
+        title: t("error"), 
+        description: t("insufficient_balance") || "Insufficient balance in this wallet",
         variant: "destructive"
       });
       return;
