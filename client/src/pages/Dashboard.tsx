@@ -188,8 +188,8 @@ export default function Dashboard() {
                             <TableCell className="font-medium text-center font-arabic">{store?.name || `Store #${payment.storeId}`}</TableCell>
                             <TableCell className="text-center">{paid.toLocaleString()}</TableCell>
                             <TableCell className="text-center">{remaining.toLocaleString()}</TableCell>
-                            <TableCell className="text-center text-muted-foreground text-xs">
-                              {format(new Date(payment.createdAt!), 'MMM d, yyyy')}
+                            <TableCell className="text-center text-muted-foreground text-xs font-arabic">
+                              {t(payment.month.toLowerCase())} {payment.year}
                             </TableCell>
                           </TableRow>
                         );
