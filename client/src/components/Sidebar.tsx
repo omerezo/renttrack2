@@ -26,6 +26,7 @@ export function Sidebar() {
     { icon: LayoutDashboard, label: t("dashboard"), href: "/" },
     { icon: CalendarDays, label: t("monthly_reports"), href: "/monthly" },
     { icon: FileText, label: t("annual_reports"), href: "/annual" },
+    { icon: FileText, label: t("payments"), href: "/payments" },
     { icon: Store, label: t("stores"), href: "/stores" },
     { icon: Wallet, label: t("expenses"), href: "/expenses" },
     { icon: PieChart, label: t("distribution"), href: "/distribution" },

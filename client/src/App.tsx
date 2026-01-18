@@ -10,6 +10,7 @@ import Stores from "@/pages/Stores";
 import Expenses from "@/pages/Expenses";
 import MonthlyReports from "@/pages/MonthlyReports";
 import AnnualReports from "@/pages/AnnualReports";
+import Payments from "@/pages/Payments";
 import Distributions from "@/pages/Distributions";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
@@ -44,6 +45,9 @@ function Router() {
       </Route>
       <Route path="/annual">
         {isAuthenticated ? <AnnualReports /> : <Redirect to="/" />}
+      </Route>
+      <Route path="/payments">
+        {isAuthenticated ? <Payments /> : <Redirect to="/" />}
       </Route>
       <Route path="/distribution">
         {isAuthenticated ? <Distributions /> : <Redirect to="/" />}
