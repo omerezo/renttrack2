@@ -86,16 +86,16 @@ export default function Dashboard() {
             trendUp={true}
           />
           <StatCard
-            title={t("expected_rent")}
-            value={isLoading ? "-" : `${stats?.expectedMonthlyRent?.toLocaleString() || 0}`}
-            icon={<TrendingUp size={20} />}
-            className="border-blue-200 bg-blue-50/30 dark:bg-blue-900/10 dark:border-blue-800"
-          />
-          <StatCard
             title={t("remaining_amount")}
             value={isLoading ? "-" : `${Math.max(0, (stats?.expectedMonthlyRent || 0) - (stats?.totalCollectedThisMonth || 0)).toLocaleString()}`}
             icon={<AlertCircle size={20} />}
             className="border-rose-200 bg-rose-50/30 dark:bg-rose-900/10 dark:border-rose-800"
+          />
+          <StatCard
+            title={t("expected_rent")}
+            value={isLoading ? "-" : `${stats?.expectedMonthlyRent?.toLocaleString() || 0}`}
+            icon={<TrendingUp size={20} />}
+            className="border-blue-200 bg-blue-50/30 dark:bg-blue-900/10 dark:border-blue-800"
           />
           <StatCard
             title={t("collection_rate")}

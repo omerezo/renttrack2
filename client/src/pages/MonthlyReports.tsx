@@ -89,12 +89,12 @@ export default function MonthlyReports() {
             <p className="text-2xl font-bold text-primary print:text-black">{totalCollected.toLocaleString()}</p>
           </div>
           <div>
-             <p className="text-sm font-medium text-muted-foreground print:text-black">{t("expected_revenue")}</p>
-             <p className="text-2xl font-bold text-foreground print:text-black">{totalExpected.toLocaleString()}</p>
-          </div>
-          <div>
              <p className="text-sm font-medium text-muted-foreground print:text-black">{t("remaining_amount")}</p>
              <p className="text-2xl font-bold text-rose-600 print:text-black">{totalRemaining.toLocaleString()}</p>
+          </div>
+          <div>
+             <p className="text-sm font-medium text-muted-foreground print:text-black">{t("expected_revenue")}</p>
+             <p className="text-2xl font-bold text-foreground print:text-black">{totalExpected.toLocaleString()}</p>
           </div>
           <div>
              <p className="text-sm font-medium text-muted-foreground print:text-black">{t("collection_rate")}</p>
