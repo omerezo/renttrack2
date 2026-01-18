@@ -183,9 +183,9 @@ export default function Expenses() {
                        {expense.status === 'allocated' ? <Plus size={18} /> : <Wallet size={18} />}
                      </div>
                      <div className="flex-1 min-w-0">
-                       <div className="font-medium font-arabic text-foreground">
+                       <div className="font-medium font-arabic text-foreground flex items-center gap-1 justify-start">
                          {expense.description.includes("distribution_for") ? (
-                           <div className="flex items-center gap-1 justify-start">
+                           <>
                              <span className="whitespace-nowrap">{t("distribution_for")}</span>
                              <span className="whitespace-nowrap">{t(expense.walletType === "رعاية الوقف" ? "waqf_care" : 
                                expense.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : 
@@ -193,7 +193,7 @@ export default function Expenses() {
                              <span className="whitespace-nowrap">{t("month_of")}</span>
                              <span className="whitespace-nowrap">{t((expense.month || "").toLowerCase())}</span>
                              <span>{expense.year}</span>
-                           </div>
+                           </>
                          ) : (
                            expense.description
                          )}
