@@ -30,6 +30,14 @@ export default function Distributions() {
   const [reportMonth, setReportMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
   const [reportYear, setReportYear] = useState<string>(new Date().getFullYear().toString());
 
+  const { data: monthStats } = useQuery({
+    queryKey: ["/api/stats", { month: selectedMonth, year: selectedYear }],
+    queryFn: async () => {
+      const res = await apiRequest("GET", `/api/stats?month=${selectedMonth}&year=${selectedYear}`);
+      return res.json();
+    }
+  });
+
   const months = [
     'January','February','March','April','May','June',
     'July','August','September','October','November','December'
@@ -37,7 +45,7 @@ export default function Distributions() {
   
   const years = Array.from({ length: 10 }, (_, i) => (new Date().getFullYear() - 5 + i).toString());
 
-  const totalToDistribute = manualAmount ? Number(manualAmount) : (stats?.totalCollectedThisMonth || 0);
+  const totalToDistribute = manualAmount ? Number(manualAmount) : (monthStats?.totalCollectedThisMonth || 0);
 
   const STAKEHOLDERS_CONFIG = [
     { name: "رعاية الوقف", percentage: 5 },
@@ -463,10 +471,21 @@ export default function Distributions() {
                    <label className="text-sm font-medium">{t("manual_amount")} ({t("optional")})</label>
                    <Input 
                      type="number" 
-                     placeholder={stats?.totalCollectedThisMonth?.toString()} 
+                     placeholder={monthStats?.totalCollectedThisMonth?.toString()} 
                      value={manualAmount} 
                      onChange={e => setManualAmount(e.target.value)} 
                    />
+                 </div>
+                 <div className="space-y-2">
+                   <label className="text-sm font-medium">{t("month")}</label>
+                   <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                     <SelectTrigger className="w-full font-arabic"><SelectValue /></SelectTrigger>
+                     <SelectContent>
+                       {months.map(m => (
+                         <SelectItem key={m} value={m} className="font-arabic">{t(m.toLowerCase())}</SelectItem>
+                       ))}
+                     </SelectContent>
+                   </Select>
                  </div>
                  <div className="space-y-2">
                    <label className="text-sm font-medium">{t("year")}</label>

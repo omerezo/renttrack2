@@ -26,6 +26,17 @@ export default function Expenses() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isWalletOpen, setIsWalletOpen] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState<string>("general");
+  const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+
+  const { data: monthStats } = useQuery({
+    queryKey: ["/api/stats", { month: selectedMonth, year: selectedYear }],
+    queryFn: async () => {
+      const res = await apiRequest("GET", `/api/stats?month=${selectedMonth}&year=${selectedYear}`);
+      return res.json();
+    }
+  });
+
   const queryClient = useQueryClient();
 
   const { data: customWallets } = useQuery({
@@ -57,12 +68,22 @@ export default function Expenses() {
   const currentWallet = wallets.find(w => w.id === selectedWallet);
   const isWaqfWallet = selectedWallet === "رعاية الوقف" || selectedWallet === "وقف مسجد الأبيض" || selectedWallet === "وقف المسجد الإسلامي";
 
-  const filteredExpenses = expenses?.filter(e => (e as any).walletType === selectedWallet) || [];
+  const filteredExpenses = expenses?.filter(e => {
+    const matchesWallet = (e as any).walletType === selectedWallet;
+    if (!matchesWallet) return false;
+    
+    // For non-waqf wallets, show all history or filter by month? 
+    // Usually expense wallets are continuous, but waqf is monthly.
+    // Let's filter by month for all to be consistent if user is selecting a month.
+    const date = new Date(e.createdAt!);
+    const monthName = date.toLocaleString('en-US', { month: 'long' });
+    return monthName === selectedMonth && date.getFullYear() === selectedYear;
+  }) || [];
 
   const autoAllocation = useMemo(() => {
-    if (!isWaqfWallet || !currentWallet?.percentage || !stats?.totalCollectedThisMonth) return 0;
-    return stats.totalCollectedThisMonth * (currentWallet.percentage / 100);
-  }, [isWaqfWallet, currentWallet, stats]);
+    if (!isWaqfWallet || !currentWallet?.percentage || !monthStats?.totalCollectedThisMonth) return 0;
+    return monthStats.totalCollectedThisMonth * (currentWallet.percentage / 100);
+  }, [isWaqfWallet, currentWallet, monthStats]);
 
   const totalAllocated = filteredExpenses.reduce((sum, e) => sum + (e.status === 'allocated' ? Number(e.amount) : 0), 0) + autoAllocation;
   const totalConsumed = filteredExpenses.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0);
@@ -124,6 +145,24 @@ export default function Expenses() {
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-3xl font-bold font-display text-foreground">{t("expense_wallet")}</h1>
+            <div className="flex flex-wrap gap-2 mt-4">
+              <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-lg">
+                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                  <SelectTrigger className="w-[140px] h-8 font-arabic bg-transparent border-none shadow-none"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["January","February","March","April","May","June","July","August","September","October","November","December"].map(m => (
+                      <SelectItem key={m} value={m} className="font-arabic">{t(m.toLowerCase())}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input 
+                  type="number" 
+                  value={selectedYear} 
+                  onChange={e => setSelectedYear(parseInt(e.target.value))} 
+                  className="w-20 h-8 bg-transparent border-none shadow-none"
+                />
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2 mt-2">
               {wallets.map(w => (
                 <Button 

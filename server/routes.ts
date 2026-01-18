@@ -163,6 +163,41 @@ export async function registerRoutes(
 
   // Stats
   app.get(api.stats.dashboard.path, isAuthenticated, async (req, res) => {
+    const month = req.query.month as string | undefined;
+    const year = req.query.year ? Number(req.query.year) : undefined;
+    
+    if (month && year) {
+      const allStores = await storage.getStores();
+      const [totalStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores);
+      const [activeStoresResult] = await db.select({ count: sql<number>`count(*)` }).from(stores).where(eq(stores.isActive, true));
+      
+      const [collectedResult] = await db
+        .select({ total: sql<number>`sum(${payments.amount})` })
+        .from(payments)
+        .where(and(eq(payments.month, month), eq(payments.year, year)));
+
+      const [expectedResult] = await db
+        .select({ total: sql<number>`sum(${stores.monthlyRent})` })
+        .from(stores)
+        .where(eq(stores.isActive, true));
+
+      const totalCollected = Number(collectedResult?.total || 0);
+      const expectedRent = Number(expectedResult?.total || 0);
+      const collectionPercentage = expectedRent > 0 ? (totalCollected / expectedRent) * 100 : 0;
+
+      const recentPayments = await db.select().from(payments).orderBy(desc(payments.createdAt)).limit(5);
+
+      return res.json({
+        totalStores: Number(totalStoresResult?.count || 0),
+        activeStores: Number(activeStoresResult?.count || 0),
+        totalCollectedThisMonth: totalCollected,
+        expectedMonthlyRent: expectedRent,
+        collectionPercentage: Math.round(collectionPercentage),
+        recentPayments,
+        stores: allStores
+      });
+    }
+
     const stats = await storage.getDashboardStats();
     res.json(stats);
   });
