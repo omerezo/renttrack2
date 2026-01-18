@@ -181,12 +181,13 @@ export default function Expenses() {
                      </div>
                      <div>
                        <p className="font-medium font-arabic">
-                         {expense.description.includes("distribution_for") || expense.description.includes("distribution for") ? (
+                         {(expense.description.includes("distribution_for") || expense.description.includes("distribution for")) ? (
                            <>
+                             {t("distribution_for")} {" "}
                              {t(expense.walletType === "رعاية الوقف" ? "waqf_care" : 
                                expense.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : 
                                "elobied_mosque_waqf")} {" "}
-                             {t("distribution_for")} {" "}
+                             {t("month_of")} {" "}
                              {t(expense.month?.toLowerCase() || "")} {expense.year}
                            </>
                          ) : (

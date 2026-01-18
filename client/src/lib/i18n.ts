@@ -163,7 +163,8 @@ i18n
           "statement_for": "Statement for",
           "balance": "Balance",
           "no_transactions": "No transactions found for this period",
-          "distribution_for": "Distribution for"
+          "distribution_for": "Distribution for",
+          "month_of": "for"
         }
       },
       ar: {
@@ -318,7 +319,8 @@ i18n
           "statement_for": "كشف حساب لـ",
           "balance": "الرصيد",
           "no_transactions": "لا توجد معاملات لهذه الفترة",
-          "distribution_for": "توزيع لـ"
+          "distribution_for": "توزيع لـ",
+          "month_of": "لشهر"
         }
       }
     }

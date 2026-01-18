@@ -83,6 +83,7 @@ export default function Distributions() {
     }, {
       onSuccess: () => {
         toast({ title: t("success"), description: "Distribution calculated and waqf wallets funded" });
+        queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
         setManualAmount("");
         setShowCalculator(false);
       }
