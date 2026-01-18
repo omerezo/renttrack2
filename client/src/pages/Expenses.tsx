@@ -39,10 +39,6 @@ export default function Expenses() {
   const totalConsumed = filteredExpenses.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0);
   const balance = totalAllocated - totalConsumed;
 
-  // Log for debugging
-  console.log(`Wallet: ${selectedWallet}, Allocated: ${totalAllocated}, Consumed: ${totalConsumed}, Balance: ${balance}`);
-  console.log('Filtered Expenses:', filteredExpenses);
-
   return (
     <Layout>
       <div className="space-y-8">

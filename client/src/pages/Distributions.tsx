@@ -77,7 +77,7 @@ export default function Distributions() {
       distributionData: distributionData,
     }, {
       onSuccess: () => {
-        toast({ title: t("success"), description: "Distribution calculated" });
+        toast({ title: t("success"), description: "Distribution calculated and waqf wallets funded" });
         setManualAmount("");
       }
     });
