@@ -191,7 +191,7 @@ export default function Expenses() {
                                expense.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : 
                                "elobied_mosque_waqf")}</span>
                              <span className="whitespace-nowrap">{t("month_of")}</span>
-                             <span className="whitespace-nowrap">{t(expense.month?.toLowerCase() || "")}</span>
+                             <span className="whitespace-nowrap">{t((expense.month || "").toLowerCase())}</span>
                              <span>{expense.year}</span>
                            </div>
                          ) : (

@@ -185,7 +185,8 @@ export class DatabaseStorage implements IStorage {
           status: "allocated",
           walletType: item.name,
           month: insertDistribution.month,
-          year: Number(insertDistribution.year)
+          year: Number(insertDistribution.year),
+          type: "topup"
         });
       }
     }
