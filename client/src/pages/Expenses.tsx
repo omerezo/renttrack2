@@ -57,8 +57,18 @@ export default function Expenses() {
   const isWaqfWallet = selectedWallet === "رعاية الوقف" || selectedWallet === "وقف مسجد الأبيض" || selectedWallet === "وقف المسجد الإسلامي";
 
   const filteredExpenses = useMemo(() => {
-    return expenses?.filter(e => (e as any).walletType === selectedWallet) || [];
-  }, [expenses, selectedWallet]);
+    return expenses?.filter(e => {
+      const walletTypeMatch = (e as any).walletType === selectedWallet;
+      if (!walletTypeMatch) return false;
+      
+      // For Waqf wallets, we only want to show distributions related to the wallet itself
+      if (isWaqfWallet) {
+        return e.description.includes("distribution_for") && e.walletType === selectedWallet;
+      }
+      
+      return true;
+    }) || [];
+  }, [expenses, selectedWallet, isWaqfWallet]);
 
   const totalAllocated = filteredExpenses.reduce((sum, e) => sum + (e.status === 'allocated' ? Number(e.amount) : 0), 0);
   const totalConsumed = filteredExpenses.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0);
