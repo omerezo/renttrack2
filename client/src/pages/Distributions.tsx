@@ -58,7 +58,7 @@ export default function Distributions() {
     { name: "محمد زيادة", percentage: 0.3386071429 },
     { name: "بابكر زيادة", percentage: 0.3386071429 },
     { name: "علوية", percentage: 0.1693035714 },
-    { name: "وقف المركز االسالمي", percentage: 19.76791667 },
+    { name: "وقف المسجد االسالمي", percentage: 19.76791667 },
     { name: "وقف مسجد االبيض", percentage: 14.8259375 },
     { name: "وقف مسجد ود نباوي", percentage: 4.941979167 }
   ];

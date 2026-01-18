@@ -28,8 +28,10 @@ export default function Expenses() {
     { id: "general", name: t("general_wallet") },
     { id: "رعاية الوقف", name: "رعاية الوقف" },
     { id: "وقف مسجد االبيض", name: "وقف مسجد االبيض" },
-    { id: "وقف المركز السالمي", name: "وقف المركز السالمي" }
+    { id: "وقف المسجد االسالمي", name: "وقف المسجد االسالمي" }
   ];
+
+  const isWaqfWallet = selectedWallet !== "general";
 
   const filteredExpenses = expenses?.filter(e => (e as any).walletType === selectedWallet) || [];
 
@@ -134,6 +136,8 @@ function ExpenseForm({ onSuccess, defaultWallet }: { onSuccess: () => void, defa
   const { user } = useAuth();
   const { toast } = useToast();
 
+  const isWaqfWallet = defaultWallet !== "general";
+
   const form = useForm<InsertExpense & { walletType: string }>({
     resolver: zodResolver(insertExpenseSchema.extend({ walletType: z.string() })),
     defaultValues: {
@@ -147,6 +151,17 @@ function ExpenseForm({ onSuccess, defaultWallet }: { onSuccess: () => void, defa
 
   const onSubmit = (data: any) => {
     if(!user?.id) return;
+    
+    // Safety check: Don't allow manual top-ups for waqf wallets
+    if (isWaqfWallet && data.status === 'allocated') {
+      toast({ 
+        title: t("error"), 
+        description: "Waqf wallets can only be funded from distributions",
+        variant: "destructive"
+      });
+      return;
+    }
+
     mutate({ ...data, userId: user.id, amount: data.amount.toString() }, {
       onSuccess: () => {
         toast({ title: t("success"), description: t("record_saved") });
@@ -167,12 +182,13 @@ function ExpenseForm({ onSuccess, defaultWallet }: { onSuccess: () => void, defa
               <FormControl>
                 <select 
                   {...field} 
+                  disabled={isWaqfWallet}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-arabic"
                 >
                   <option value="general">{t("general_wallet")}</option>
                   <option value="رعاية الوقف">رعاية الوقف</option>
                   <option value="وقف مسجد االبيض">وقف مسجد االبيض</option>
-                  <option value="وقف المركز السالمي">وقف المركز السالمي</option>
+                  <option value="وقف المسجد االسالمي">وقف المسجد االسالمي</option>
                 </select>
               </FormControl>
               <FormMessage />
@@ -211,11 +227,12 @@ function ExpenseForm({ onSuccess, defaultWallet }: { onSuccess: () => void, defa
                 <FormControl>
                   <select 
                     {...field} 
-                    value={field.value || ""} 
+                    disabled={isWaqfWallet}
+                    value={isWaqfWallet ? "consumed" : field.value || ""} 
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="consumed">{t("expense")}</option>
-                    <option value="allocated">{t("topup")}</option>
+                    {!isWaqfWallet && <option value="allocated">{t("topup")}</option>}
                   </select>
                 </FormControl>
                 <FormMessage />
