@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import waqfLogo from "@assets/Logo_Elobied_Waqf_1768847791682.png";
+import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 
 export default function Payments() {
   const { t, i18n } = useTranslation();

@@ -18,7 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
-import waqfLogo from "@assets/Logo_Elobied_Waqf_1768847791682.png";
+import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 
 type UserRole = "collector" | "viewer" | "owner" | "admin";
 

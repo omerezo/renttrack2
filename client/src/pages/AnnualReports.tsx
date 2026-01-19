@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import waqfLogo from "@assets/Logo_Elobied_Waqf_1768847791682.png";
+import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 
 export default function AnnualReports() {
   const { t, i18n } = useTranslation();
