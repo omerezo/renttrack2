@@ -1,4 +1,4 @@
-import { Switch, Route, Redirect } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -15,9 +15,42 @@ import Distributions from "@/pages/Distributions";
 import UserManagement from "@/pages/UserManagement";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
+import { useEffect } from "react";
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      setLocation("/");
+    }
+  }, [isLoading, isAuthenticated, setLocation]);
+
+  if (isLoading) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return null;
+  }
+
+  return <>{children}</>;
+}
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
+  const [location, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated && location === "/") {
+      setLocation("/home");
+    }
+  }, [isLoading, isAuthenticated, location, setLocation]);
 
   if (isLoading) {
     return (
@@ -29,32 +62,30 @@ function Router() {
 
   return (
     <Switch>
-      <Route path="/">
-        {isAuthenticated ? <Redirect to="/home" /> : <Login />}
-      </Route>
+      <Route path="/" component={Login} />
       <Route path="/home">
-        {isAuthenticated ? <Dashboard /> : <Redirect to="/" />}
+        <ProtectedRoute><Dashboard /></ProtectedRoute>
       </Route>
       <Route path="/stores">
-        {isAuthenticated ? <Stores /> : <Redirect to="/" />}
+        <ProtectedRoute><Stores /></ProtectedRoute>
       </Route>
       <Route path="/expenses">
-        {isAuthenticated ? <Expenses /> : <Redirect to="/" />}
+        <ProtectedRoute><Expenses /></ProtectedRoute>
       </Route>
       <Route path="/monthly">
-        {isAuthenticated ? <MonthlyReports /> : <Redirect to="/" />}
+        <ProtectedRoute><MonthlyReports /></ProtectedRoute>
       </Route>
       <Route path="/annual">
-        {isAuthenticated ? <AnnualReports /> : <Redirect to="/" />}
+        <ProtectedRoute><AnnualReports /></ProtectedRoute>
       </Route>
       <Route path="/payments">
-        {isAuthenticated ? <Payments /> : <Redirect to="/" />}
+        <ProtectedRoute><Payments /></ProtectedRoute>
       </Route>
       <Route path="/distribution">
-        {isAuthenticated ? <Distributions /> : <Redirect to="/" />}
+        <ProtectedRoute><Distributions /></ProtectedRoute>
       </Route>
       <Route path="/users">
-        {isAuthenticated ? <UserManagement /> : <Redirect to="/" />}
+        <ProtectedRoute><UserManagement /></ProtectedRoute>
       </Route>
       <Route component={NotFound} />
     </Switch>
