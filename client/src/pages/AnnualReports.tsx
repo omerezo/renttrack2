@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import waqfLogo from "@assets/Logo_Elobied_Waqf_1768847791682.png";
 
 export default function AnnualReports() {
   const { t, i18n } = useTranslation();
@@ -91,6 +92,9 @@ export default function AnnualReports() {
 
          {/* This header only shows during print */}
          <div className="hidden print:block mb-8 text-center border-b pb-4">
+           <div className="flex justify-center mb-3">
+             <img src={waqfLogo} alt="Waqf Logo" className="h-16 w-auto" />
+           </div>
            <h1 className="text-2xl font-bold">{t("app_title")}</h1>
            <h2 className="text-xl">{t("annual_report")} - {year}</h2>
            <p className="text-xs text-muted-foreground mt-2">

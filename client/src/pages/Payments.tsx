@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import waqfLogo from "@assets/Logo_Elobied_Waqf_1768847791682.png";
 
 export default function Payments() {
   const { t, i18n } = useTranslation();
@@ -66,6 +67,7 @@ export default function Payments() {
         </head>
         <body>
           <div class="header">
+            <img src="${waqfLogo}" alt="Logo" style="height: 60px; margin: 0 auto 10px auto; display: block;" />
             <h1>${t("app_title")}</h1>
             <h2>${t("rent_receipt")}</h2>
           </div>

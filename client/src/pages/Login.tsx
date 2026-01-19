@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { LogIn, Loader2, AlertCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import waqfLogo from "@assets/generated_images/primary_waqf_logo_masjid_courtyard.png";
+import waqfLogo from "@assets/Logo_Elobied_Waqf_1768847791682.png";
 
 export default function Login() {
   const { t, i18n } = useTranslation();
