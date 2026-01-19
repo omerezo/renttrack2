@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/use-auth";
-import Landing from "@/pages/Landing";
+import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import Stores from "@/pages/Stores";
 import Expenses from "@/pages/Expenses";
@@ -30,7 +30,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/">
-        {isAuthenticated ? <Redirect to="/home" /> : <Landing />}
+        {isAuthenticated ? <Redirect to="/home" /> : <Login />}
       </Route>
       <Route path="/home">
         {isAuthenticated ? <Dashboard /> : <Redirect to="/" />}

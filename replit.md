@@ -37,10 +37,15 @@ Preferred communication style: Simple, everyday language.
   - `users` and `sessions` - Authentication (managed by Replit Auth)
 
 ### Authentication & Authorization
-- **Provider**: Replit OpenID Connect (OIDC) authentication
-- **Session Storage**: PostgreSQL-backed sessions via connect-pg-simple
+- **Provider**: Custom username/password authentication (replaced Replit OIDC)
+- **Password Security**: bcrypt password hashing with salt rounds
+- **Session Storage**: PostgreSQL-backed sessions via connect-pg-simple with 1-week TTL
 - **Implementation**: Located in `server/replit_integrations/auth/`
+  - `storage.ts` - User CRUD operations with bcrypt password hashing
+  - `replitAuth.ts` - Passport-local strategy, session setup, RBAC middleware
+  - `routes.ts` - Auth API endpoints with Zod validation
 - **Protected Routes**: All API routes use `isAuthenticated` middleware
+- **Default Admin**: username "admin", password "admin123" (should be changed after first login)
 
 ### Role-Based Access Control (RBAC)
 - **User Roles**: Four role levels defined in `shared/models/auth.ts`
@@ -48,7 +53,7 @@ Preferred communication style: Simple, everyday language.
   - `viewer` (level 2): Read-only access to dashboard, reports, payments
   - `owner` (level 3): Full access except user management
   - `admin` (level 4): Full access including user management
-- **First User**: The first user to register automatically becomes admin
+- **Admin Features**: Create users, assign roles, change passwords, delete users
 - **Middleware**: Role-based middleware in `server/replit_integrations/auth/replitAuth.ts`
   - `canRecordPayment` - collectors, owners, admins
   - `canView` - viewers, owners, admins
@@ -80,8 +85,8 @@ The `shared/` directory contains code used by both client and server:
 - **Drizzle Kit**: Schema migrations via `npm run db:push`
 
 ### Authentication Services
-- **Replit OIDC**: Authentication provider at `https://replit.com/oidc`
-- **Required Secrets**: `SESSION_SECRET`, `REPL_ID` (auto-provided by Replit)
+- **Passport-Local**: Username/password authentication strategy
+- **Required Secrets**: `SESSION_SECRET` (auto-provided by Replit)
 
 ### Object Storage
 - **Google Cloud Storage**: File uploads via Replit's sidecar service at `http://127.0.0.1:1106`
