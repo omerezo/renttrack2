@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
+import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 
 export default function Expenses() {
   const { t, i18n } = useTranslation();
@@ -93,7 +94,7 @@ export default function Expenses() {
           </style>
         </head>
         <body>
-          <div class="header"><h1>${t("app_title")}</h1><h2>${t("statement_for")} ${currentWallet?.name}</h2></div>
+          <div class="header"><img src="${waqfLogo}" alt="Logo" style="height: 60px; margin: 0 auto 10px auto; display: block;" /><h1>${t("app_title")}</h1><h2>${t("statement_for")} ${currentWallet?.name}</h2></div>
           <div class="info"><span>${t("date")}: ${format(new Date(), 'dd/MM/yyyy')}</span></div>
           <table>
             <thead>
