@@ -1,22 +1,112 @@
 import { Layout } from "@/components/Layout";
 import { usePayments } from "@/hooks/use-payments";
 import { useStores } from "@/hooks/use-stores";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Printer, Search, FileText, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { Printer, Search, FileText, ExternalLink, Image as ImageIcon, Pencil, Trash2, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
+import type { Payment } from "@shared/schema";
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export default function Payments() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const { data: payments, isLoading } = usePayments();
   const { data: stores } = useStores();
+  
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+  
+  const [editAmount, setEditAmount] = useState("");
+  const [editMonth, setEditMonth] = useState("");
+  const [editYear, setEditYear] = useState("");
+  const [editPaymentMethod, setEditPaymentMethod] = useState("");
+  
+  const isAdmin = user?.role === "admin";
+
+  const updatePaymentMutation = useMutation({
+    mutationFn: async (data: { id: number; updates: Partial<Payment> }) => {
+      const response = await apiRequest("PUT", `/api/payments/${data.id}`, data.updates);
+      if (!response.ok) throw new Error("Failed to update payment");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
+      toast({ title: t("success"), description: t("payment_updated") || "Payment updated successfully" });
+      setEditDialogOpen(false);
+      setSelectedPayment(null);
+    },
+    onError: () => {
+      toast({ title: t("error"), description: t("update_failed") || "Failed to update payment", variant: "destructive" });
+    }
+  });
+
+  const deletePaymentMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest("DELETE", `/api/payments/${id}`, {});
+      if (!response.ok) throw new Error("Failed to delete payment");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
+      toast({ title: t("success"), description: t("payment_deleted") || "Payment deleted successfully" });
+      setDeleteDialogOpen(false);
+      setSelectedPayment(null);
+    },
+    onError: () => {
+      toast({ title: t("error"), description: t("delete_failed") || "Failed to delete payment", variant: "destructive" });
+    }
+  });
+
+  const handleEditClick = (payment: Payment) => {
+    setSelectedPayment(payment);
+    setEditAmount(String(payment.amount));
+    setEditMonth(payment.month);
+    setEditYear(String(payment.year));
+    setEditPaymentMethod(payment.paymentMethod);
+    setEditDialogOpen(true);
+  };
+
+  const handleDeleteClick = (payment: Payment) => {
+    setSelectedPayment(payment);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!selectedPayment) return;
+    updatePaymentMutation.mutate({
+      id: selectedPayment.id,
+      updates: {
+        amount: editAmount,
+        month: editMonth,
+        year: Number(editYear),
+        paymentMethod: editPaymentMethod
+      }
+    });
+  };
+
+  const handleConfirmDelete = () => {
+    if (!selectedPayment) return;
+    deletePaymentMutation.mutate(selectedPayment.id);
+  };
 
   const filteredPayments = payments?.filter(p => {
     const store = stores?.find(s => s.id === p.storeId);
@@ -186,9 +276,21 @@ export default function Payments() {
                       ) : "-"}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" className="h-8" onClick={() => handlePrintReceipt(payment)}>
-                        <Printer className="h-4 w-4 mr-2" /> {t("print_receipt")}
-                      </Button>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button variant="outline" size="sm" className="h-8" onClick={() => handlePrintReceipt(payment)} data-testid={`button-print-${payment.id}`}>
+                          <Printer className="h-4 w-4 mr-2" /> {t("print_receipt")}
+                        </Button>
+                        {isAdmin && (
+                          <>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditClick(payment)} data-testid={`button-edit-payment-${payment.id}`}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDeleteClick(payment)} data-testid={`button-delete-payment-${payment.id}`}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -196,6 +298,98 @@ export default function Payments() {
             </TableBody>
           </Table>
         </div>
+
+        {/* Edit Payment Dialog */}
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("edit_payment") || "Edit Payment"}</DialogTitle>
+              <DialogDescription>{t("edit_payment_description") || "Update the payment details below"}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>{t("paid_amount")}</Label>
+                <Input
+                  type="number"
+                  value={editAmount}
+                  onChange={(e) => setEditAmount(e.target.value)}
+                  data-testid="input-edit-amount"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>{t("month")}</Label>
+                  <Select value={editMonth} onValueChange={setEditMonth}>
+                    <SelectTrigger data-testid="select-edit-month">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MONTHS.map(m => (
+                        <SelectItem key={m} value={m}>{t(m.toLowerCase())}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("year")}</Label>
+                  <Input
+                    type="number"
+                    value={editYear}
+                    onChange={(e) => setEditYear(e.target.value)}
+                    data-testid="input-edit-year"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>{t("payment_method")}</Label>
+                <Select value={editPaymentMethod} onValueChange={setEditPaymentMethod}>
+                  <SelectTrigger data-testid="select-edit-method">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Cash">{t("cash")}</SelectItem>
+                    <SelectItem value="Bank Transfer">{t("bank_transfer")}</SelectItem>
+                    <SelectItem value="Mobile Money">{t("mobile_money")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline">{t("cancel")}</Button>
+              </DialogClose>
+              <Button onClick={handleSaveEdit} disabled={updatePaymentMutation.isPending} data-testid="button-save-edit">
+                {updatePaymentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("save") || "Save"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Payment Confirmation Dialog */}
+        <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("delete_payment") || "Delete Payment"}</DialogTitle>
+              <DialogDescription className="text-destructive">
+                {t("delete_payment_warning") || "Are you sure you want to delete this payment? This action cannot be undone."}
+              </DialogDescription>
+            </DialogHeader>
+            {selectedPayment && (
+              <div className="py-4 space-y-2 text-sm">
+                <p><strong>{t("paid_amount")}:</strong> {Number(selectedPayment.amount).toLocaleString()}</p>
+                <p><strong>{t("period")}:</strong> {t(selectedPayment.month.toLowerCase())} {selectedPayment.year}</p>
+              </div>
+            )}
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline">{t("cancel")}</Button>
+              </DialogClose>
+              <Button variant="destructive" onClick={handleConfirmDelete} disabled={deletePaymentMutation.isPending} data-testid="button-confirm-delete">
+                {deletePaymentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("delete") || "Delete"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </Layout>
   );

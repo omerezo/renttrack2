@@ -89,6 +89,31 @@ export async function registerRoutes(
     }
   });
 
+  app.put(api.payments.update.path, isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const input = api.payments.update.input.parse(req.body);
+      const payment = await storage.updatePayment(Number(req.params.id), input);
+      if (!payment) {
+        return res.status(404).json({ message: "Payment not found" });
+      }
+      res.json(payment);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(404).json({ message: "Payment not found" });
+    }
+  });
+
+  app.delete(api.payments.delete.path, isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deletePayment(Number(req.params.id));
+      res.status(204).send();
+    } catch (err) {
+      res.status(404).json({ message: "Payment not found" });
+    }
+  });
+
   // Expenses (owner/admin can manage)
   app.get(api.expenses.list.path, isAuthenticated, canView, async (req, res) => {
     const expenses = await storage.getExpenses();

@@ -34,6 +34,8 @@ export interface IStorage {
   getPayments(filters?: { month?: string; year?: number; storeId?: number }): Promise<Payment[]>;
   getPayment(id: number): Promise<Payment | undefined>;
   createPayment(payment: InsertPayment): Promise<Payment>;
+  updatePayment(id: number, payment: Partial<InsertPayment>): Promise<Payment>;
+  deletePayment(id: number): Promise<void>;
 
   // Expenses
   getExpenses(): Promise<Expense[]>;
@@ -174,6 +176,19 @@ export class DatabaseStorage implements IStorage {
     // Note: Since we're in the storage layer, we don't have access to queryClient,
     // but the next frontend request will get fresh data.
     return payment;
+  }
+
+  async updatePayment(id: number, updates: Partial<InsertPayment>): Promise<Payment> {
+    const [updated] = await db
+      .update(payments)
+      .set(updates)
+      .where(eq(payments.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deletePayment(id: number): Promise<void> {
+    await db.delete(payments).where(eq(payments.id, id));
   }
 
   // Expenses
