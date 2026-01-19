@@ -119,6 +119,7 @@ export class DatabaseStorage implements IStorage {
     const [payment] = await db.insert(payments).values(paymentWithRent).returning();
 
     // Automatically fund waqf wallets when a payment is recorded
+    // Uses upsert logic: update existing record if same wallet/month/year, else create new
     const waqfWallets = [
       { name: "رعاية الوقف", percentage: 5 },
       { name: "وقف مسجد الأبيض", percentage: 14.8259375 },
@@ -126,19 +127,43 @@ export class DatabaseStorage implements IStorage {
     ];
 
     for (const wallet of waqfWallets) {
-      const amount = (Number(payment.amount) * (wallet.percentage / 100)).toFixed(2);
-      if (Number(amount) > 0) {
+      const newAmount = Number(payment.amount) * (wallet.percentage / 100);
+      if (newAmount > 0) {
         const description = `distribution_for ${wallet.name} for ${payment.month} ${payment.year}`;
-        await db.insert(expenses).values({
-          userId: "system",
-          amount: amount,
-          description: description,
-          status: "allocated",
-          walletType: wallet.name,
-          month: payment.month,
-          year: payment.year,
-          date: new Date()
-        } as any);
+        
+        // Check if a distribution expense already exists for this wallet/month/year
+        const [existingExpense] = await db
+          .select()
+          .from(expenses)
+          .where(
+            and(
+              eq(expenses.walletType, wallet.name),
+              eq(expenses.month, payment.month),
+              eq(expenses.year, payment.year),
+              sql`${expenses.description} LIKE 'distribution_for%'`
+            )
+          );
+
+        if (existingExpense) {
+          // Update existing expense by adding new amount
+          const updatedAmount = (Number(existingExpense.amount) + newAmount).toFixed(2);
+          await db
+            .update(expenses)
+            .set({ amount: updatedAmount })
+            .where(eq(expenses.id, existingExpense.id));
+        } else {
+          // Create new expense record
+          await db.insert(expenses).values({
+            userId: "system",
+            amount: newAmount.toFixed(2),
+            description: description,
+            status: "allocated",
+            walletType: wallet.name,
+            month: payment.month,
+            year: payment.year,
+            date: new Date()
+          } as any);
+        }
       }
     }
 
@@ -195,7 +220,8 @@ export class DatabaseStorage implements IStorage {
   async createDistribution(insertDistribution: InsertDistribution): Promise<Distribution> {
     const [distribution] = await db.insert(distributions).values(insertDistribution).returning();
     
-    // Automatically create expense records (top-ups) for waqf wallets
+    // Automatically create/update expense records (top-ups) for waqf wallets
+    // Uses upsert logic: update existing record if same wallet/month/year, else create new
     const waqfNames = ["رعاية الوقف", "وقف مسجد الأبيض", "وقف المسجد الإسلامي"];
     const distData = Array.isArray(insertDistribution.distributionData) 
       ? insertDistribution.distributionData 
@@ -203,22 +229,42 @@ export class DatabaseStorage implements IStorage {
 
     for (const item of distData) {
       if (waqfNames.includes(item.name) && Number(item.amount) > 0) {
-        console.log(`Funding wallet ${item.name} with ${item.amount}`);
+        const newAmount = Number(item.amount);
         const description = `distribution_for ${item.name} for ${insertDistribution.month} ${insertDistribution.year}`;
-        console.log(`Funding wallet ${item.name} with ${item.amount} using description: ${description}`);
         
-        // We need a userId since it's required in the schema
-        // "system" is used to identify automated records
-        await db.insert(expenses).values({
-          userId: "system",
-          amount: item.amount.toString(),
-          description: description,
-          status: "allocated",
-          walletType: item.name,
-          month: insertDistribution.month,
-          year: Number(insertDistribution.year),
-          date: new Date()
-        } as any);
+        // Check if a distribution expense already exists for this wallet/month/year
+        const [existingExpense] = await db
+          .select()
+          .from(expenses)
+          .where(
+            and(
+              eq(expenses.walletType, item.name),
+              eq(expenses.month, insertDistribution.month),
+              eq(expenses.year, Number(insertDistribution.year)),
+              sql`${expenses.description} LIKE 'distribution_for%'`
+            )
+          );
+
+        if (existingExpense) {
+          // Update existing expense by adding new amount
+          const updatedAmount = (Number(existingExpense.amount) + newAmount).toFixed(2);
+          await db
+            .update(expenses)
+            .set({ amount: updatedAmount })
+            .where(eq(expenses.id, existingExpense.id));
+        } else {
+          // Create new expense record
+          await db.insert(expenses).values({
+            userId: "system",
+            amount: newAmount.toFixed(2),
+            description: description,
+            status: "allocated",
+            walletType: item.name,
+            month: insertDistribution.month,
+            year: Number(insertDistribution.year),
+            date: new Date()
+          } as any);
+        }
       }
     }
 
