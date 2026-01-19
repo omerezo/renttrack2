@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { setupAuth, registerAuthRoutes, isAuthenticated, canView, canEdit, canRecordPayment } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, isAuthenticated, canView, canEdit, canRecordPayment, isAdmin } from "./replit_integrations/auth";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { z } from "zod";
 import { db } from "./db";
@@ -202,6 +202,18 @@ export async function registerRoutes(
 
     const stats = await storage.getDashboardStats();
     res.json(stats);
+  });
+
+  // Admin: Clear all data (payments, expenses, distributions, stores, shareholders)
+  app.delete("/api/admin/clear-data", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      // Clear in order to respect foreign key constraints
+      await storage.clearAllData();
+      res.json({ message: "All data cleared successfully" });
+    } catch (err) {
+      console.error("Error clearing data:", err);
+      res.status(500).json({ message: "Failed to clear data" });
+    }
   });
 
   // Seed Data (if empty)

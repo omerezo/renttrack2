@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Users, User, Shield, Plus, Trash2, Key, Loader2 } from "lucide-react";
+import { Users, User, Shield, Plus, Trash2, Key, Loader2, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -39,6 +39,7 @@ export default function UserManagement() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isClearDataOpen, setIsClearDataOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
 
   const [newUsername, setNewUsername] = useState("");
@@ -123,6 +124,25 @@ export default function UserManagement() {
     }
   });
 
+  const clearDataMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("DELETE", "/api/admin/clear-data");
+      if (!res.ok) {
+        const json = await res.json();
+        throw new Error(json.message || "Failed to clear data");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: t("success"), description: t("data_cleared") || "All data has been cleared successfully" });
+      queryClient.invalidateQueries();
+      setIsClearDataOpen(false);
+    },
+    onError: (error: Error) => {
+      toast({ title: t("error"), description: error.message, variant: "destructive" });
+    }
+  });
+
   const resetCreateForm = () => {
     setNewUsername("");
     setNewPassword("");
@@ -179,13 +199,52 @@ export default function UserManagement() {
             </h1>
             <p className="text-muted-foreground mt-1">{t("manage_users_desc")}</p>
           </div>
-          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-            <DialogTrigger asChild>
-              <Button data-testid="button-create-user">
-                <Plus className="h-4 w-4 mr-2" />
-                {t("create_user")}
-              </Button>
-            </DialogTrigger>
+          <div className="flex gap-2">
+            <Dialog open={isClearDataOpen} onOpenChange={setIsClearDataOpen}>
+              <DialogTrigger asChild>
+                <Button variant="destructive" data-testid="button-clear-data">
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  {t("clear_all_data") || "Clear All Data"}
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2 text-destructive">
+                    <AlertTriangle className="h-5 w-5" />
+                    {t("clear_all_data") || "Clear All Data"}
+                  </DialogTitle>
+                </DialogHeader>
+                <div className="py-4">
+                  <p className="text-muted-foreground">
+                    {t("clear_data_warning") || "This will permanently delete all stores, payments, expenses, distributions, and shareholders. User accounts will be preserved. This action cannot be undone."}
+                  </p>
+                </div>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">{t("cancel")}</Button>
+                  </DialogClose>
+                  <Button 
+                    variant="destructive" 
+                    onClick={() => clearDataMutation.mutate()}
+                    disabled={clearDataMutation.isPending}
+                    data-testid="button-confirm-clear-data"
+                  >
+                    {clearDataMutation.isPending ? (
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> {t("clearing") || "Clearing..."}</>
+                    ) : (
+                      <>{t("clear_data_confirm") || "Yes, Clear All Data"}</>
+                    )}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+              <DialogTrigger asChild>
+                <Button data-testid="button-create-user">
+                  <Plus className="h-4 w-4 mr-2" />
+                  {t("create_user")}
+                </Button>
+              </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>{t("new_user")}</DialogTitle>
@@ -266,7 +325,8 @@ export default function UserManagement() {
                 </Button>
               </DialogFooter>
             </DialogContent>
-          </Dialog>
+            </Dialog>
+          </div>
         </div>
 
         <Card>

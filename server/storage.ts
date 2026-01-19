@@ -55,6 +55,9 @@ export interface IStorage {
 
   // Stats
   getDashboardStats(): Promise<DashboardStats>;
+
+  // Admin
+  clearAllData(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -305,6 +308,17 @@ export class DatabaseStorage implements IStorage {
       recentPayments,
       stores: allStores
     };
+  }
+
+  // Admin: Clear all data (preserves users)
+  async clearAllData(): Promise<void> {
+    // Delete in order to respect foreign key constraints
+    await db.delete(distributions);
+    await db.delete(expenses);
+    await db.delete(payments);
+    await db.delete(stores);
+    await db.delete(shareholders);
+    await db.delete(wallets);
   }
 }
 
