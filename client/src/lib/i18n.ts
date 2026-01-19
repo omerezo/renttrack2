@@ -206,7 +206,9 @@ i18n
           "first_name": "First Name",
           "last_name": "Last Name",
           "save": "Save",
-          "actions": "Actions"
+          "reports": "Reports",
+          "total_distributed": "Total Distributed",
+          "mobile_money": "Mobile Money"
         }
       },
       ar: {
@@ -404,7 +406,9 @@ i18n
           "first_name": "الاسم الأول",
           "last_name": "اسم العائلة",
           "save": "حفظ",
-          "actions": "الإجراءات"
+          "reports": "التقارير",
+          "total_distributed": "إجمالي الموزع",
+          "mobile_money": "الدفع بالموبايل"
         }
       }
     }

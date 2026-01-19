@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { api } from "@shared/routes";
+import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 
 export default function Distributions() {
   const { t, i18n } = useTranslation();
@@ -144,6 +145,7 @@ export default function Distributions() {
         </head>
         <body>
           <div class="header">
+            <img src="${waqfLogo}" alt="Logo" style="height: 60px; margin: 0 auto 10px auto; display: block;" />
             <h1>${t("app_title")}</h1>
             <h2>${t("distribution_report")} - ${t(month.toLowerCase())} ${year}</h2>
           </div>
@@ -216,7 +218,7 @@ export default function Distributions() {
           </style>
         </head>
         <body>
-          <div class="header"><h1>${t("app_title")}</h1><h2>${t("annual_distribution_report")} - ${selectedYear}</h2></div>
+          <div class="header"><img src="${waqfLogo}" alt="Logo" style="height: 60px; margin: 0 auto 10px auto; display: block;" /><h1>${t("app_title")}</h1><h2>${t("annual_distribution_report")} - ${selectedYear}</h2></div>
           <div class="report-info"><span>${t("year")}: ${selectedYear}</span></div>
           <div class="grid">${Object.entries(yearlyBreakdown).map(([name, data]) => `<div class="item"><span>${name} (${data.percentage.toFixed(2)}%)</span><span>${data.amount.toLocaleString()}</span></div>`).join('')}</div>
           <div class="total"><span>${t("total_distributed")}</span><span>${totalYearly.toLocaleString()}</span></div>
