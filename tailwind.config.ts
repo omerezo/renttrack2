@@ -81,6 +81,12 @@ export default {
           busy: "rgb(239 68 68)",
           offline: "rgb(156 163 175)",
         },
+        waqf: {
+          green: "hsl(var(--waqf-green) / <alpha-value>)",
+          gold: "hsl(var(--waqf-gold) / <alpha-value>)",
+          sand: "hsl(var(--waqf-sand) / <alpha-value>)",
+          gray: "hsl(var(--waqf-warm-gray) / <alpha-value>)",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)"],

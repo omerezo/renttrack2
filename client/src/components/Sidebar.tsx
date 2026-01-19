@@ -18,6 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
+import waqfLogo from "@assets/generated_images/standalone_icon_mark_symbol.png";
 
 type UserRole = "collector" | "viewer" | "owner" | "admin";
 
@@ -62,16 +63,26 @@ export function Sidebar() {
 
   return (
     <div className={cn(
-      "h-screen w-64 bg-card border-r border-border flex flex-col fixed top-0 z-10 shadow-sm print:hidden",
+      "h-screen w-64 bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col fixed top-0 z-10 shadow-sm print:hidden",
       i18n.language === "ar" ? "right-0 border-l" : "left-0 border-r"
     )}>
-      <div className="p-6 border-b border-border/50">
-        <h1 className="text-xl font-bold font-display bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent leading-tight">
-          {t("app_title")}
-        </h1>
-        <p className="text-xs text-muted-foreground mt-1 font-medium tracking-wide uppercase">
-          {t("management_console")}
-        </p>
+      <div className="p-4 border-b border-sidebar-border">
+        <div className="flex items-center gap-3">
+          <img 
+            src={waqfLogo} 
+            alt="Waqf Logo" 
+            className="h-12 w-12 object-contain rounded-md bg-white/90 p-1"
+            data-testid="img-sidebar-logo"
+          />
+          <div>
+            <h1 className="text-base font-bold font-display text-sidebar-foreground leading-tight">
+              {t("app_title")}
+            </h1>
+            <p className="text-xs text-sidebar-foreground/70 mt-0.5 font-medium">
+              {t("management_console")}
+            </p>
+          </div>
+        </div>
       </div>
 
       <nav className="flex-1 p-4 space-y-1">
@@ -81,8 +92,8 @@ export function Sidebar() {
               className={cn(
                 "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 cursor-pointer text-sm font-medium",
                 location === item.href
-                  ? "bg-primary/10 text-primary hover:bg-primary/15"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
               )}
             >
               <item.icon size={18} />
@@ -92,42 +103,42 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="p-4 border-t border-border/50 space-y-4">
+      <div className="p-4 border-t border-sidebar-border space-y-4">
         <Button
           variant="ghost"
           size="sm"
-          className="w-full justify-start gap-3 text-muted-foreground"
+          className="w-full justify-start gap-3 text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
           onClick={toggleLanguage}
         >
           <Languages size={18} />
           {i18n.language === "en" ? "العربية" : "English"}
         </Button>
 
-        <div className="bg-muted/20 p-4 rounded-xl">
+        <div className="bg-sidebar-accent/30 p-4 rounded-xl">
           <div className="flex items-center gap-3 mb-3 px-2">
-            <Avatar className="h-9 w-9 border border-border">
+            <Avatar className="h-9 w-9 border border-sidebar-border">
               <AvatarImage src={user?.profileImageUrl || undefined} />
-              <AvatarFallback className="bg-primary/10 text-primary">
+              <AvatarFallback className="bg-sidebar-primary/20 text-sidebar-primary">
                 <User size={16} />
               </AvatarFallback>
             </Avatar>
             <div className="overflow-hidden">
-              <p className="text-sm font-medium truncate text-foreground">
+              <p className="text-sm font-medium truncate text-sidebar-foreground">
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className="text-xs text-muted-foreground truncate opacity-80">
+              <p className="text-xs text-sidebar-foreground/70 truncate">
                 {user?.email}
               </p>
             </div>
           </div>
           <div className="px-2 mb-3">
-            <Badge variant="secondary" className="text-xs">
+            <Badge className="text-xs bg-sidebar-primary text-sidebar-primary-foreground">
               {roleLabels[userRole]}
             </Badge>
           </div>
           <Button
             variant="outline"
-            className="w-full justify-start gap-2 text-muted-foreground hover:text-destructive hover:border-destructive/30"
+            className="w-full justify-start gap-2 text-sidebar-foreground/80 border-sidebar-border hover:text-red-300 hover:border-red-400/50 hover:bg-red-500/10"
             onClick={() => logout()}
           >
             <LogOut size={16} />

@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Building2, LogIn, Loader2, AlertCircle } from "lucide-react";
+import { LogIn, Loader2, AlertCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import waqfLogo from "@assets/generated_images/primary_waqf_logo_masjid_courtyard.png";
 
 export default function Login() {
   const { t, i18n } = useTranslation();
@@ -63,11 +64,14 @@ export default function Login() {
       <Card className="w-full max-w-md shadow-xl border-border/50">
         <CardHeader className="text-center pb-2">
           <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <Building2 className="h-8 w-8 text-primary" />
-            </div>
+            <img 
+              src={waqfLogo} 
+              alt="Waqf Management Logo" 
+              className="h-24 w-auto object-contain"
+              data-testid="img-login-logo"
+            />
           </div>
-          <CardTitle className="text-2xl font-bold font-display">
+          <CardTitle className="text-2xl font-bold font-display text-primary">
             {t("app_title")}
           </CardTitle>
           <CardDescription className="text-muted-foreground">
