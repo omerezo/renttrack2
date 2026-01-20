@@ -10,6 +10,7 @@ import {
   User,
   Languages,
   Users,
+  Settings,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ export function Sidebar() {
     { icon: Wallet, label: t("expenses"), href: "/expenses", roles: ["owner", "admin"] },
     { icon: PieChart, label: t("distribution"), href: "/distribution", roles: ["owner", "admin"] },
     { icon: Users, label: t("user_management"), href: "/users", roles: ["admin"] },
+    { icon: Settings, label: t("settings"), href: "/settings", roles: ["collector", "viewer", "owner", "admin"] },
   ];
 
   const menuItems = useMemo(() => {

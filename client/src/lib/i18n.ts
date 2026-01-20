@@ -208,7 +208,16 @@ i18n
           "save": "Save",
           "reports": "Reports",
           "total_distributed": "Total Distributed",
-          "mobile_money": "Mobile Money"
+          "mobile_money": "Mobile Money",
+          "settings": "Settings",
+          "settings_description": "Customize your application preferences",
+          "theme_settings": "Theme Settings",
+          "theme_description": "Choose a color theme for the application",
+          "theme_heritage": "Heritage",
+          "theme_light": "Light",
+          "theme_dark": "Dark",
+          "theme_ocean": "Ocean",
+          "theme_sunset": "Sunset"
         }
       },
       ar: {
@@ -408,7 +417,16 @@ i18n
           "save": "حفظ",
           "reports": "التقارير",
           "total_distributed": "إجمالي الموزع",
-          "mobile_money": "الدفع بالموبايل"
+          "mobile_money": "الدفع بالموبايل",
+          "settings": "الإعدادات",
+          "settings_description": "تخصيص تفضيلات التطبيق",
+          "theme_settings": "إعدادات المظهر",
+          "theme_description": "اختر مظهراً لونياً للتطبيق",
+          "theme_heritage": "التراثي",
+          "theme_light": "فاتح",
+          "theme_dark": "داكن",
+          "theme_ocean": "المحيط",
+          "theme_sunset": "الغروب"
         }
       }
     }

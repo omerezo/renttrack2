@@ -7,50 +7,34 @@
 :root {
   --font-sans: 'Inter', sans-serif;
   --font-display: 'Outfit', sans-serif;
+  --radius: 0.5rem;
+}
 
-  /* Heritage Waqf Palette - Deep Green, Sand, Brass-Gold, Warm Gray */
-  /* Primary: Deep Forest Green #1B4332 → HSL 152 43% 18% */
-  /* Sand/Cream: #E8DCC4 → HSL 39 44% 84% */
-  /* Brass-Gold: #C9A227 → HSL 46 71% 47% */
-  /* Warm Gray: #6B7280 → HSL 220 9% 46% */
-  
+/* Heritage Theme (Default) - Deep Green, Sand, Brass-Gold */
+:root, .heritage {
   --background: 39 35% 96%;
   --foreground: 152 43% 12%;
-
   --card: 0 0% 100%;
   --card-foreground: 152 43% 12%;
-
   --popover: 0 0% 100%;
   --popover-foreground: 152 43% 12%;
-
   --primary: 152 43% 18%;
   --primary-foreground: 39 35% 96%;
-
   --secondary: 39 44% 90%;
   --secondary-foreground: 152 43% 18%;
-
   --muted: 39 30% 92%;
   --muted-foreground: 220 9% 40%;
-
   --accent: 46 71% 47%;
   --accent-foreground: 152 43% 12%;
-
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
-
   --border: 39 25% 85%;
   --input: 39 25% 85%;
   --ring: 152 43% 18%;
-
-  --radius: 0.5rem;
-  
-  /* Brand-specific colors */
   --waqf-green: 152 43% 18%;
   --waqf-gold: 46 71% 47%;
   --waqf-sand: 39 44% 84%;
   --waqf-warm-gray: 220 9% 46%;
-  
-  /* Sidebar - Deep green heritage feel */
   --sidebar: 152 43% 15%;
   --sidebar-foreground: 39 30% 92%;
   --sidebar-border: 152 35% 22%;
@@ -59,8 +43,6 @@
   --sidebar-primary-foreground: 152 43% 12%;
   --sidebar-accent: 152 35% 22%;
   --sidebar-accent-foreground: 39 30% 92%;
-  
-  /* Chart colors for dashboard */
   --chart-1: 152 43% 25%;
   --chart-2: 46 71% 47%;
   --chart-3: 39 44% 70%;
@@ -68,58 +50,164 @@
   --chart-5: 152 43% 40%;
 }
 
-.dark {
-  /* Dark Heritage - Deep green tones with warm accents */
-  --background: 152 50% 6%;
-  --foreground: 39 30% 92%;
-
-  --card: 152 45% 9%;
-  --card-foreground: 39 30% 92%;
-
-  --popover: 152 45% 9%;
-  --popover-foreground: 39 30% 92%;
-
-  --primary: 152 35% 35%;
-  --primary-foreground: 39 30% 95%;
-
-  --secondary: 152 30% 15%;
-  --secondary-foreground: 39 30% 90%;
-
-  --muted: 152 25% 14%;
-  --muted-foreground: 39 20% 65%;
-
-  --accent: 46 65% 45%;
-  --accent-foreground: 152 50% 6%;
-
-  --destructive: 0 62% 45%;
+/* Light Theme - Fresh Teal/Mint */
+.light {
+  --background: 0 0% 100%;
+  --foreground: 166 35% 15%;
+  --card: 160 30% 98%;
+  --card-foreground: 166 35% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 166 35% 15%;
+  --primary: 166 60% 30%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 160 30% 94%;
+  --secondary-foreground: 166 50% 25%;
+  --muted: 160 20% 95%;
+  --muted-foreground: 166 20% 45%;
+  --accent: 168 70% 42%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
+  --border: 160 20% 88%;
+  --input: 160 20% 88%;
+  --ring: 166 60% 30%;
+  --waqf-green: 166 60% 30%;
+  --waqf-gold: 168 70% 42%;
+  --waqf-sand: 160 30% 94%;
+  --waqf-warm-gray: 166 15% 50%;
+  --sidebar: 166 55% 25%;
+  --sidebar-foreground: 160 30% 96%;
+  --sidebar-border: 166 40% 32%;
+  --sidebar-ring: 168 70% 50%;
+  --sidebar-primary: 168 70% 50%;
+  --sidebar-primary-foreground: 166 55% 15%;
+  --sidebar-accent: 166 40% 32%;
+  --sidebar-accent-foreground: 160 30% 96%;
+  --chart-1: 166 60% 35%;
+  --chart-2: 168 70% 50%;
+  --chart-3: 160 40% 70%;
+  --chart-4: 166 30% 55%;
+  --chart-5: 166 50% 45%;
+}
 
-  --border: 152 25% 18%;
-  --input: 152 25% 18%;
-  --ring: 46 65% 45%;
-  
-  /* Brand-specific colors (dark mode) */
-  --waqf-green: 152 35% 35%;
-  --waqf-gold: 46 65% 50%;
-  --waqf-sand: 39 30% 25%;
-  --waqf-warm-gray: 220 9% 55%;
-  
-  /* Sidebar - Darker heritage green */
-  --sidebar: 152 50% 4%;
-  --sidebar-foreground: 39 30% 88%;
-  --sidebar-border: 152 35% 12%;
-  --sidebar-ring: 46 65% 50%;
-  --sidebar-primary: 46 65% 50%;
-  --sidebar-primary-foreground: 152 50% 6%;
-  --sidebar-accent: 152 35% 12%;
-  --sidebar-accent-foreground: 39 30% 88%;
-  
-  /* Chart colors for dashboard (dark mode) */
-  --chart-1: 152 35% 40%;
-  --chart-2: 46 65% 50%;
-  --chart-3: 39 40% 55%;
-  --chart-4: 220 9% 55%;
-  --chart-5: 152 35% 55%;
+/* Ocean Theme - Deep Blue */
+.ocean {
+  --background: 204 100% 98%;
+  --foreground: 204 80% 15%;
+  --card: 0 0% 100%;
+  --card-foreground: 204 80% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 204 80% 15%;
+  --primary: 204 80% 28%;
+  --primary-foreground: 204 100% 98%;
+  --secondary: 204 50% 92%;
+  --secondary-foreground: 204 70% 25%;
+  --muted: 204 40% 94%;
+  --muted-foreground: 204 30% 45%;
+  --accent: 199 90% 48%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 204 40% 86%;
+  --input: 204 40% 86%;
+  --ring: 204 80% 28%;
+  --waqf-green: 204 80% 28%;
+  --waqf-gold: 199 90% 48%;
+  --waqf-sand: 204 50% 92%;
+  --waqf-warm-gray: 204 20% 50%;
+  --sidebar: 204 75% 20%;
+  --sidebar-foreground: 204 80% 95%;
+  --sidebar-border: 204 60% 28%;
+  --sidebar-ring: 199 90% 55%;
+  --sidebar-primary: 199 90% 55%;
+  --sidebar-primary-foreground: 204 75% 12%;
+  --sidebar-accent: 204 60% 28%;
+  --sidebar-accent-foreground: 204 80% 95%;
+  --chart-1: 204 80% 35%;
+  --chart-2: 199 90% 55%;
+  --chart-3: 204 50% 70%;
+  --chart-4: 204 40% 55%;
+  --chart-5: 204 70% 45%;
+}
+
+/* Sunset Theme - Warm Orange/Amber */
+.sunset {
+  --background: 40 100% 98%;
+  --foreground: 20 70% 18%;
+  --card: 0 0% 100%;
+  --card-foreground: 20 70% 18%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 20 70% 18%;
+  --primary: 20 80% 28%;
+  --primary-foreground: 40 100% 98%;
+  --secondary: 35 60% 92%;
+  --secondary-foreground: 20 70% 25%;
+  --muted: 35 40% 94%;
+  --muted-foreground: 20 30% 45%;
+  --accent: 25 95% 53%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 35 40% 85%;
+  --input: 35 40% 85%;
+  --ring: 20 80% 28%;
+  --waqf-green: 20 80% 28%;
+  --waqf-gold: 25 95% 53%;
+  --waqf-sand: 35 60% 92%;
+  --waqf-warm-gray: 20 20% 50%;
+  --sidebar: 20 75% 22%;
+  --sidebar-foreground: 35 70% 95%;
+  --sidebar-border: 20 60% 30%;
+  --sidebar-ring: 25 95% 58%;
+  --sidebar-primary: 25 95% 58%;
+  --sidebar-primary-foreground: 20 75% 15%;
+  --sidebar-accent: 20 60% 30%;
+  --sidebar-accent-foreground: 35 70% 95%;
+  --chart-1: 20 80% 35%;
+  --chart-2: 25 95% 58%;
+  --chart-3: 35 50% 70%;
+  --chart-4: 20 40% 55%;
+  --chart-5: 20 70% 45%;
+}
+
+/* Dark Theme - Sleek Slate Blue */
+.dark {
+  --background: 222 47% 8%;
+  --foreground: 210 40% 92%;
+  --card: 222 45% 11%;
+  --card-foreground: 210 40% 92%;
+  --popover: 222 45% 11%;
+  --popover-foreground: 210 40% 92%;
+  --primary: 217 91% 60%;
+  --primary-foreground: 222 47% 8%;
+  --secondary: 222 35% 18%;
+  --secondary-foreground: 210 40% 88%;
+  --muted: 222 30% 16%;
+  --muted-foreground: 215 20% 60%;
+  --accent: 217 91% 60%;
+  --accent-foreground: 222 47% 8%;
+  --destructive: 0 62% 50%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 222 25% 20%;
+  --input: 222 25% 20%;
+  --ring: 217 91% 60%;
+  --waqf-green: 217 91% 60%;
+  --waqf-gold: 217 91% 65%;
+  --waqf-sand: 222 35% 18%;
+  --waqf-warm-gray: 215 15% 55%;
+  --sidebar: 222 50% 5%;
+  --sidebar-foreground: 210 35% 88%;
+  --sidebar-border: 222 35% 15%;
+  --sidebar-ring: 217 91% 65%;
+  --sidebar-primary: 217 91% 65%;
+  --sidebar-primary-foreground: 222 50% 5%;
+  --sidebar-accent: 222 35% 15%;
+  --sidebar-accent-foreground: 210 35% 88%;
+  --chart-1: 217 80% 55%;
+  --chart-2: 217 91% 65%;
+  --chart-3: 222 40% 50%;
+  --chart-4: 215 30% 55%;
+  --chart-5: 217 70% 60%;
 }
 
 @layer base {
