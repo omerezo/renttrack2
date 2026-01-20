@@ -6,9 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
-import { CheckCircle2, Download } from "lucide-react";
+import { CheckCircle2, Download, FileSpreadsheet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { exportToCSV } from "@/lib/exportUtils";
+import { useToast } from "@/hooks/use-toast";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
@@ -20,6 +22,7 @@ export default function MonthlyReports() {
   
   const { data: stores } = useStores();
   const { data: payments } = usePayments({ month, year });
+  const { toast } = useToast();
   
   const activeStores = stores?.filter(s => s.isActive) || [];
 
@@ -47,6 +50,47 @@ export default function MonthlyReports() {
     window.print();
   };
 
+  const handleExportCSV = () => {
+    if (!activeStores || activeStores.length === 0) {
+      toast({ title: t("no_data_export"), variant: "destructive" });
+      return;
+    }
+
+    const exportData = activeStores.map(store => {
+      const aggregation = storePaymentAggregation.get(store.id);
+      const isPaid = !!aggregation;
+      const paidAmount = aggregation?.totalPaid || 0;
+      const expectedAmount = aggregation?.lastRentAtTime ? Number(aggregation.lastRentAtTime) : Number(store.monthlyRent);
+      const remainingAmount = Math.max(0, expectedAmount - paidAmount);
+      const isPartial = isPaid && paidAmount < expectedAmount;
+      const status = isPaid ? (isPartial ? t("partial") : t("paid")) : t("unpaid");
+      const methods = isPaid ? Array.from(aggregation!.methods).map(m => t(m.toLowerCase().replace(/\s+/g, "_"))).join(', ') : "-";
+
+      return {
+        storeName: store.name,
+        tenantName: store.tenantName,
+        expectedRent: expectedAmount,
+        paidAmount: isPaid ? paidAmount : 0,
+        remainingAmount,
+        status,
+        paymentMethod: methods
+      };
+    });
+
+    const headers = [
+      { key: 'storeName', label: t('stores') },
+      { key: 'tenantName', label: t('tenant') },
+      { key: 'expectedRent', label: t('expected_rent') },
+      { key: 'paidAmount', label: t('paid_amount') },
+      { key: 'remainingAmount', label: t('remaining_amount') },
+      { key: 'status', label: t('status') },
+      { key: 'paymentMethod', label: t('method') }
+    ];
+
+    exportToCSV(exportData, `monthly_report_${month}_${year}`, headers);
+    toast({ title: t("export_success") });
+  };
+
   return (
     <Layout>
       <div className="space-y-6 print:m-0 print:p-0">
@@ -72,6 +116,9 @@ export default function MonthlyReports() {
                 <SelectItem value="2026">2026</SelectItem>
               </SelectContent>
             </Select>
+            <Button variant="outline" onClick={handleExportCSV} data-testid="button-export-monthly-report">
+              <FileSpreadsheet className="mr-2 h-4 w-4" /> {t("export_csv")}
+            </Button>
             <Button variant="outline" onClick={handlePrint}>
               <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
             </Button>
