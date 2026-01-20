@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Printer, Search, FileText, ExternalLink, Image as ImageIcon, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Printer, Search, FileText, ExternalLink, Image as ImageIcon, Pencil, Trash2, Loader2, Download } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 import type { Payment } from "@shared/schema";
+import { exportToCSV, formatDateForExport } from "@/lib/exportUtils";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -114,6 +115,43 @@ export default function Payments() {
     return searchStr.includes(searchTerm.toLowerCase());
   }) || [];
 
+  const handleExportCSV = () => {
+    if (!filteredPayments || filteredPayments.length === 0) {
+      toast({ title: t("no_data_export"), variant: "destructive" });
+      return;
+    }
+    
+    const exportData = filteredPayments.map(p => {
+      const store = stores?.find(s => s.id === p.storeId);
+      return {
+        id: p.id,
+        store: store?.name || '',
+        tenant: store?.tenantName || '',
+        month: t(p.month.toLowerCase()),
+        year: p.year,
+        amount: p.amount,
+        expectedRent: p.rentAtTime,
+        paymentMethod: t(p.paymentMethod.toLowerCase().replace(/\s+/g, "_")),
+        date: formatDateForExport(p.createdAt)
+      };
+    });
+
+    const headers = [
+      { key: 'id', label: '#' },
+      { key: 'store', label: t('store') },
+      { key: 'tenant', label: t('tenant') },
+      { key: 'month', label: t('month') },
+      { key: 'year', label: t('year') },
+      { key: 'amount', label: t('paid_amount') },
+      { key: 'expectedRent', label: t('expected_rent') },
+      { key: 'paymentMethod', label: t('payment_method') },
+      { key: 'date', label: t('date') }
+    ];
+
+    exportToCSV(exportData, `payments_${new Date().toISOString().split('T')[0]}`, headers);
+    toast({ title: t("export_success") });
+  };
+
   const handlePrintReceipt = (payment: any) => {
     const store = stores?.find(s => s.id === payment.storeId);
     const isArabic = i18n.language === 'ar';
@@ -204,19 +242,25 @@ export default function Payments() {
   return (
     <Layout>
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center flex-wrap gap-4">
           <div>
             <h1 className="text-3xl font-bold font-display text-foreground">{t("payments")}</h1>
             <p className="text-muted-foreground mt-1">{t("all_payments_history")}</p>
           </div>
-          <div className="relative w-64">
-            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder={t("search_payments")} 
-              className="pl-8" 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          <div className="flex items-center gap-3">
+            <div className="relative w-64">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder={t("search_payments")} 
+                className="pl-8" 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <Button variant="outline" onClick={handleExportCSV} data-testid="button-export-payments">
+              <Download className="h-4 w-4 mr-2" />
+              {t("export_csv")}
+            </Button>
           </div>
         </div>
 
