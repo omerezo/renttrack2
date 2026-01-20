@@ -87,7 +87,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 p-4 space-y-1">
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {menuItems.map((item) => (
           <Link key={item.href} href={item.href}>
             <div
@@ -105,7 +105,7 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="p-4 border-t border-sidebar-border space-y-4">
+      <div className="p-4 border-t border-sidebar-border space-y-4 flex-shrink-0">
         <Button
           variant="ghost"
           size="sm"
