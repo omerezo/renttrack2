@@ -9,8 +9,9 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Calculator, Download } from "lucide-react";
+import { Loader2, Calculator, Download, FileSpreadsheet } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { exportToCSV } from "@/lib/exportUtils";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { api } from "@shared/routes";
@@ -230,6 +231,57 @@ export default function Distributions() {
     setTimeout(() => printWindow.print(), 500);
   };
 
+  const handleExportCSV = () => {
+    const exportData = STAKEHOLDERS_CONFIG.map(s => ({
+      name: s.name,
+      percentage: s.percentage.toFixed(2) + '%',
+      amount: (totalToDistribute * (s.percentage / 100)).toFixed(2)
+    }));
+
+    const headers = [
+      { key: 'name', label: t('shareholder') },
+      { key: 'percentage', label: t('percentage') },
+      { key: 'amount', label: t('amount') }
+    ];
+
+    exportToCSV(exportData, `distribution_${selectedMonth}_${selectedYear}`, headers);
+    toast({ title: t("export_success") });
+  };
+
+  const handleExportAnnualCSV = () => {
+    const yearDistributions = distributions?.filter(d => d.year === selectedYear) || [];
+    const yearlyBreakdown: Record<string, { amount: number, percentage: number }> = {};
+    STAKEHOLDERS_CONFIG.forEach(s => {
+      yearlyBreakdown[s.name] = { amount: 0, percentage: s.percentage };
+    });
+
+    if (yearDistributions.length > 0) {
+      yearDistributions.forEach(d => {
+        const data = Array.isArray(d.distributionData) ? d.distributionData : [];
+        data.forEach((item: any) => {
+          if (yearlyBreakdown[item.name]) {
+            yearlyBreakdown[item.name].amount += Number(item.amount);
+          }
+        });
+      });
+    }
+
+    const exportData = Object.entries(yearlyBreakdown).map(([name, data]) => ({
+      name,
+      percentage: data.percentage.toFixed(2) + '%',
+      amount: data.amount.toFixed(2)
+    }));
+
+    const headers = [
+      { key: 'name', label: t('shareholder') },
+      { key: 'percentage', label: t('percentage') },
+      { key: 'amount', label: t('amount') }
+    ];
+
+    exportToCSV(exportData, `annual_distribution_${selectedYear}`, headers);
+    toast({ title: t("export_success") });
+  };
+
   return (
     <Layout>
       <div className="space-y-8">
@@ -293,9 +345,15 @@ export default function Distributions() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={handleExportCSV} data-testid="button-export-distribution-csv">
+                  <FileSpreadsheet className="mr-2 h-4 w-4" /> {t("export_csv")}
+                </Button>
                 <Button variant="outline" onClick={() => handlePrintCalculated(selectedMonth, selectedYear, totalToDistribute)}>
                   <Download className="mr-2 h-4 w-4" /> {t("print_monthly")}
+                </Button>
+                <Button variant="outline" onClick={handleExportAnnualCSV} data-testid="button-export-annual-csv">
+                  <FileSpreadsheet className="mr-2 h-4 w-4" /> {t("annual_csv")}
                 </Button>
                 <Button variant="outline" onClick={handlePrintAnnual}>
                   <Download className="mr-2 h-4 w-4" /> {t("print_annual")}
