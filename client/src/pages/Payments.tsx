@@ -68,12 +68,12 @@ export default function Payments() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/payments"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/dashboard"] });
-      toast({ title: t("success"), description: t("payment_deleted") || "Payment deleted successfully" });
+      toast({ title: t("success"), description: t("payment_deleted") });
       setDeleteDialogOpen(false);
       setSelectedPayment(null);
     },
     onError: () => {
-      toast({ title: t("error"), description: t("delete_failed") || "Failed to delete payment", variant: "destructive" });
+      toast({ title: t("error"), description: t("delete_failed"), variant: "destructive" });
     }
   });
 
@@ -413,9 +413,9 @@ export default function Payments() {
         <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{t("delete_payment") || "Delete Payment"}</DialogTitle>
+              <DialogTitle>{t("delete_payment")}</DialogTitle>
               <DialogDescription className="text-destructive">
-                {t("delete_payment_warning") || "Are you sure you want to delete this payment? This action cannot be undone."}
+                {t("delete_payment_warning")}
               </DialogDescription>
             </DialogHeader>
             {selectedPayment && (
@@ -429,7 +429,7 @@ export default function Payments() {
                 <Button variant="outline">{t("cancel")}</Button>
               </DialogClose>
               <Button variant="destructive" onClick={handleConfirmDelete} disabled={deletePaymentMutation.isPending} data-testid="button-confirm-delete">
-                {deletePaymentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("delete") || "Delete"}
+                {deletePaymentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("delete")}
               </Button>
             </DialogFooter>
           </DialogContent>
