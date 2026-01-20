@@ -217,7 +217,10 @@ i18n
           "theme_light": "Light",
           "theme_dark": "Dark",
           "theme_ocean": "Ocean",
-          "theme_sunset": "Sunset"
+          "theme_sunset": "Sunset",
+          "export_csv": "Export to CSV",
+          "export_success": "Data exported successfully",
+          "no_data_export": "No data available to export"
         }
       },
       ar: {
@@ -426,7 +429,10 @@ i18n
           "theme_light": "فاتح",
           "theme_dark": "داكن",
           "theme_ocean": "المحيط",
-          "theme_sunset": "الغروب"
+          "theme_sunset": "الغروب",
+          "export_csv": "تصدير إلى CSV",
+          "export_success": "تم تصدير البيانات بنجاح",
+          "no_data_export": "لا توجد بيانات للتصدير"
         }
       }
     }
