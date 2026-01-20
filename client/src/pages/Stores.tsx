@@ -17,7 +17,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Plus, Pencil, Trash2, MapPin, Loader2, Power, PowerOff } from "lucide-react";
+import { Plus, Pencil, Trash2, MapPin, Loader2, Power, PowerOff, Download } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,6 +26,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { useTranslation } from "react-i18next";
+import { exportToCSV } from "@/lib/exportUtils";
 
 export default function Stores() {
   const { data: stores, isLoading } = useStores();
@@ -49,18 +50,51 @@ export default function Stores() {
     });
   };
 
+  const handleExportCSV = () => {
+    if (!stores || stores.length === 0) {
+      toast({ title: t("no_data_export"), variant: "destructive" });
+      return;
+    }
+    
+    const exportData = stores.map(s => ({
+      storeId: s.storeId,
+      name: s.name,
+      tenantName: s.tenantName,
+      monthlyRent: s.monthlyRent,
+      location: s.location,
+      status: s.isActive ? t("active") : t("inactive")
+    }));
+
+    const headers = [
+      { key: 'storeId', label: t('store_id') },
+      { key: 'name', label: t('store_name') },
+      { key: 'tenantName', label: t('tenant_name') },
+      { key: 'monthlyRent', label: t('monthly_rent') },
+      { key: 'location', label: t('location') },
+      { key: 'status', label: t('status') }
+    ];
+
+    exportToCSV(exportData, `stores_${new Date().toISOString().split('T')[0]}`, headers);
+    toast({ title: t("export_success") });
+  };
+
   return (
     <Layout>
       <div className="space-y-8">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             <h1 className="text-3xl font-bold font-display text-foreground">{t("stores")}</h1>
             <p className="text-muted-foreground mt-1">{t("store_management")}</p>
           </div>
-          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-            <DialogTrigger asChild>
-              <Button size="lg"><Plus className="mr-2 h-4 w-4" /> {t("add_store")}</Button>
-            </DialogTrigger>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" onClick={handleExportCSV} data-testid="button-export-stores">
+              <Download className="h-4 w-4 mr-2" />
+              {t("export_csv")}
+            </Button>
+            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+              <DialogTrigger asChild>
+                <Button size="lg"><Plus className="mr-2 h-4 w-4" /> {t("add_store")}</Button>
+              </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>{t("add_store")}</DialogTitle>
@@ -68,6 +102,7 @@ export default function Stores() {
               <StoreForm onSuccess={() => setIsCreateOpen(false)} />
             </DialogContent>
           </Dialog>
+          </div>
         </div>
 
         {isLoading ? (
