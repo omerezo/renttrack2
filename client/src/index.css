@@ -221,22 +221,18 @@
   }
 
   @media print {
-    [role="none"], 
     .print-hidden,
     nav,
     aside,
-    header:not(.print-show),
-    button:not(.print-show),
-    .sidebar-container {
+    .sidebar-container,
+    button {
       display: none !important;
     }
     
     html, body {
-      background-color: white !important;
       background: white !important;
       margin: 0 !important;
       padding: 0 !important;
-      box-shadow: none !important;
     }
 
     main {
@@ -246,34 +242,10 @@
       position: static !important;
       margin-left: 0 !important;
       margin-right: 0 !important;
-      background: white !important;
-      background-color: white !important;
     }
 
     .print-header {
       display: block !important;
-    }
-
-    .print-m-0 { margin: 0 !important; }
-    .print-p-0 { padding: 0 !important; }
-
-    div, table, tr, td, th, section, article, main, header, footer {
-      background-color: white !important;
-      background: white !important;
-      box-shadow: none !important;
-      border-color: #ddd !important;
-    }
-
-    .bg-primary\/5, .bg-muted\/50, .bg-background {
-      background-color: white !important;
-      background: white !important;
-    }
-
-    * {
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-      box-shadow: none !important;
-      text-shadow: none !important;
     }
   }
 
