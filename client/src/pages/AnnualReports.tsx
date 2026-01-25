@@ -91,15 +91,17 @@ export default function AnnualReports() {
          </div>
 
          {/* This header only shows during print */}
-         <div className="hidden print:block mb-8 text-center border-b pb-4">
-           <div className="flex justify-center mb-3">
-             <img src={waqfLogo} alt="Waqf Logo" className="h-16 w-auto" />
+         <div className="print-header" style={{ display: 'none' }}>
+           <div style={{ textAlign: 'center', marginBottom: '2rem', paddingBottom: '1rem', borderBottom: '1px solid #ccc' }}>
+             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
+               <img src={waqfLogo} alt="Waqf Logo" style={{ height: '64px', width: 'auto' }} />
+             </div>
+             <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', margin: 0 }}>{t("app_title")}</h1>
+             <h2 style={{ fontSize: '1.25rem', margin: '0.5rem 0' }}>{t("annual_report")} - {year}</h2>
+             <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '0.5rem' }}>
+               {t("printed_on")}: {new Date().toLocaleString(i18n.language === 'ar' ? 'ar-SD' : 'en-US')}
+             </p>
            </div>
-           <h1 className="text-2xl font-bold">{t("app_title")}</h1>
-           <h2 className="text-xl">{t("annual_report")} - {year}</h2>
-           <p className="text-xs text-muted-foreground mt-2">
-             {t("printed_on")}: {new Date().toLocaleString(i18n.language === 'ar' ? 'ar-SD' : 'en-US')}
-           </p>
          </div>
 
          <div className="grid md:grid-cols-2 gap-6 print:grid-cols-2 print:gap-4 print:mb-8">

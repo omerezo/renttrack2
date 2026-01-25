@@ -11,8 +11,6 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { exportToCSV } from "@/lib/exportUtils";
 import { useToast } from "@/hooks/use-toast";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 
 export default function MonthlyReports() {
@@ -126,15 +124,17 @@ export default function MonthlyReports() {
         </div>
 
         {/* This header only shows during print */}
-        <div className="hidden print:block mb-8 text-center border-b pb-4">
-          <div className="flex justify-center mb-3">
-            <img src={waqfLogo} alt="Waqf Logo" className="h-16 w-auto" />
+        <div className="print-header" style={{ display: 'none' }}>
+          <div style={{ textAlign: 'center', marginBottom: '2rem', paddingBottom: '1rem', borderBottom: '1px solid #ccc' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
+              <img src={waqfLogo} alt="Waqf Logo" style={{ height: '64px', width: 'auto' }} />
+            </div>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', margin: 0 }}>{t("app_title")}</h1>
+            <h2 style={{ fontSize: '1.25rem', margin: '0.5rem 0' }}>{t("monthly_report")} - {t(month.toLowerCase())} {year}</h2>
+            <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '0.5rem' }}>
+              {t("printed_on")}: {new Date().toLocaleString(i18n.language === 'ar' ? 'ar-SD' : 'en-US')}
+            </p>
           </div>
-          <h1 className="text-2xl font-bold">{t("app_title")}</h1>
-          <h2 className="text-xl">{t("monthly_report")} - {t(month.toLowerCase())} {year}</h2>
-          <p className="text-xs text-muted-foreground mt-2">
-            {t("printed_on")}: {new Date().toLocaleString(i18n.language === 'ar' ? 'ar-SD' : 'en-US')}
-          </p>
         </div>
 
         {/* Summary Banner */}
