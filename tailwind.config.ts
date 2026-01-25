@@ -3,6 +3,28 @@ import type { Config } from "tailwindcss";
 export default {
   darkMode: ["class"],
   content: ["./client/index.html", "./client/src/**/*.{js,jsx,ts,tsx}"],
+  safelist: [
+    'print:hidden',
+    'print:block',
+    'print:bg-white',
+    'print:bg-transparent',
+    'print:text-black',
+    'print:border-none',
+    'print:shadow-none',
+    'print:p-0',
+    'print:m-0',
+    'print:ml-0',
+    'print:mr-0',
+    'print:mb-8',
+    'print:max-w-none',
+    'print:animate-none',
+    'print:rounded-none',
+    'print:border',
+    'print:border-gray-300',
+    'print:font-bold',
+    'print:text-sm',
+    'print:text-xs',
+  ],
   theme: {
     extend: {
       borderRadius: {
