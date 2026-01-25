@@ -221,75 +221,42 @@
   }
 
   @media print {
+    [role="none"], 
     .print-hidden,
     nav,
     aside,
-    .sidebar-container,
-    button,
-    .no-print {
+    header:not(.print-show),
+    button:not(.print-show),
+    .sidebar-container {
       display: none !important;
-      visibility: hidden !important;
     }
     
-    html, body {
-      background: white !important;
+    body {
       background-color: white !important;
       margin: 0 !important;
       padding: 0 !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
     }
 
     main {
       margin: 0 !important;
       padding: 1rem !important;
       width: 100% !important;
-      max-width: 100% !important;
       position: static !important;
       margin-left: 0 !important;
       margin-right: 0 !important;
-      background: white !important;
     }
 
     .print-header {
       display: block !important;
-      visibility: visible !important;
     }
 
-    /* Force all content to be visible and have white background */
-    .space-y-6, .space-y-8 {
-      background: white !important;
-    }
+    .print-m-0 { margin: 0 !important; }
+    .print-p-0 { padding: 0 !important; }
 
-    table, th, td, tr {
-      background: white !important;
-      background-color: white !important;
-    }
-
-    /* Remove shadows and dark overlays */
     * {
-      box-shadow: none !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
-  }
-
-  /* Fallback: Also apply via class for better browser compatibility */
-  body.printing .print-hidden,
-  body.printing nav,
-  body.printing aside,
-  body.printing .sidebar-container,
-  body.printing button,
-  body.printing .no-print {
-    display: none !important;
-  }
-
-  body.printing .print-header {
-    display: block !important;
-  }
-
-  body.printing main {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding: 1rem !important;
   }
 
   [dir="rtl"], [dir="rtl"] * {

@@ -62,13 +62,7 @@ export default function AnnualReports() {
   });
 
   const handlePrint = () => {
-    // Add print class to body before printing
-    document.body.classList.add('printing');
     window.print();
-    // Remove after printing
-    setTimeout(() => {
-      document.body.classList.remove('printing');
-    }, 100);
   };
 
   return (
@@ -148,10 +142,10 @@ export default function AnnualReports() {
            </CardContent>
          </Card>
 
-         <div className="border border-border rounded-xl overflow-hidden shadow-sm print:border print:border-gray-300 print:shadow-none print:rounded-none">
+         <div className="border border-border rounded-xl overflow-hidden shadow-sm print:border-none print:shadow-none">
            <Table className="print:text-xs">
              <TableHeader>
-               <TableRow className="bg-muted/50 print:bg-white">
+               <TableRow className="bg-muted/50 print:bg-gray-100">
                  <TableHead className="text-center print:text-black print:font-bold">{t("store_id")}</TableHead>
                  <TableHead className="text-center print:text-black print:font-bold">{t("store_name")}</TableHead>
                  <TableHead className="text-center print:text-black print:font-bold">{t("tenant_name")}</TableHead>

@@ -45,13 +45,7 @@ export default function MonthlyReports() {
   const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
 
   const handlePrint = () => {
-    // Add print class to body before printing
-    document.body.classList.add('printing');
     window.print();
-    // Remove after printing
-    setTimeout(() => {
-      document.body.classList.remove('printing');
-    }, 100);
   };
 
   const handleExportCSV = () => {
@@ -166,10 +160,10 @@ export default function MonthlyReports() {
           </div>
         </div>
 
-        <div className="border border-border rounded-xl overflow-hidden shadow-sm print:border print:border-gray-300 print:shadow-none print:rounded-none">
+        <div className="border border-border rounded-xl overflow-hidden shadow-sm print:border-none print:shadow-none">
           <Table className="print:text-sm">
             <TableHeader>
-              <TableRow className="bg-muted/50 print:bg-white">
+              <TableRow className="bg-muted/50 print:bg-gray-100">
                 <TableHead className="text-center print:text-black print:font-bold">{t("stores")}</TableHead>
                 <TableHead className="text-center print:text-black print:font-bold">{t("tenant")}</TableHead>
                 <TableHead className="text-center print:text-black print:font-bold">{t("expected_rent")}</TableHead>
