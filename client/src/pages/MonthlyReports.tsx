@@ -45,7 +45,13 @@ export default function MonthlyReports() {
   const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
 
   const handlePrint = () => {
+    // Add print class to body before printing
+    document.body.classList.add('printing');
     window.print();
+    // Remove after printing
+    setTimeout(() => {
+      document.body.classList.remove('printing');
+    }, 100);
   };
 
   const handleExportCSV = () => {

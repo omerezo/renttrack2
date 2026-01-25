@@ -62,7 +62,13 @@ export default function AnnualReports() {
   });
 
   const handlePrint = () => {
+    // Add print class to body before printing
+    document.body.classList.add('printing');
     window.print();
+    // Remove after printing
+    setTimeout(() => {
+      document.body.classList.remove('printing');
+    }, 100);
   };
 
   return (
