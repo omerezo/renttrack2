@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 
 const FONT_PATH = path.join(process.cwd(), 'server/fonts');
+const LOGO_PATH = path.join(process.cwd(), 'server/assets/logo.png');
 
 interface MonthlyReportData {
   month: string;
@@ -69,19 +70,43 @@ interface AnnualReportData {
   };
 }
 
-function reverseArabicText(text: string): string {
+
+// Reverse Arabic text for RTL display in PDFKit
+function processArabicForPDF(text: string): string {
+  if (!text) return text;
+  
   const arabicRange = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
   if (!arabicRange.test(text)) return text;
   
-  const parts = text.split(/(\d+(?:,\d{3})*(?:\.\d+)?%?)/);
-  const reversed = parts.map(part => {
-    if (/^\d/.test(part)) return part;
+  // Split text into words and numbers
+  const parts = text.split(/(\s+|\d+(?:,\d{3})*(?:\.\d+)?%?)/);
+  
+  // Reverse the order of parts for RTL display
+  const reversedParts = parts.reverse().map(part => {
+    // Keep numbers in original order
+    if (/^\d/.test(part) || /^\s+$/.test(part)) return part;
+    // Reverse Arabic word characters for proper shaping
     if (arabicRange.test(part)) {
       return part.split('').reverse().join('');
     }
     return part;
   });
-  return reversed.reverse().join('');
+  
+  return reversedParts.join('');
+}
+
+function addLogo(doc: InstanceType<typeof PDFDocument>): void {
+  try {
+    if (fs.existsSync(LOGO_PATH)) {
+      const logoWidth = 60;
+      const pageWidth = doc.page.width;
+      const x = (pageWidth - logoWidth) / 2;
+      doc.image(LOGO_PATH, x, 30, { width: logoWidth });
+      doc.y = 100; // Move cursor below logo
+    }
+  } catch (e) {
+    console.log('Logo not available:', e);
+  }
 }
 
 export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<typeof PDFDocument> {
@@ -108,13 +133,19 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   const fontRegular = useAmiri ? 'Amiri' : 'Helvetica';
   const fontBold = useAmiri ? 'Amiri-Bold' : 'Helvetica-Bold';
 
+  // Add logo at top center
+  addLogo(doc);
+
   const pageWidth = doc.page.width - 80;
   
-  doc.font(fontBold).fontSize(18).text(reverseArabicText(data.appTitle), { align: 'center' });
+  // Helper to process text for Arabic RTL
+  const p = processArabicForPDF;
+  
+  doc.font(fontBold).fontSize(18).text(p(data.appTitle), { align: 'center' });
   doc.moveDown(0.3);
-  doc.font(fontRegular).fontSize(14).text(reverseArabicText(`${data.reportTitle} - ${data.month} ${data.year}`), { align: 'center' });
+  doc.font(fontRegular).fontSize(14).text(p(`${data.reportTitle} - ${data.month} ${data.year}`), { align: 'center' });
   doc.moveDown(0.3);
-  doc.fontSize(10).fillColor('#666').text(reverseArabicText(data.printedOn), { align: 'center' });
+  doc.fontSize(10).fillColor('#666').text(p(data.printedOn), { align: 'center' });
   doc.fillColor('#000');
   
   doc.moveDown(1);
@@ -125,15 +156,15 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   const boxWidth = (pageWidth - 30) / 4;
   
   const summaryItems = [
-    { label: data.labels.totalCollected, value: data.totalCollected.toLocaleString(), color: '#1B4332' },
-    { label: data.labels.totalRemaining, value: data.totalRemaining.toLocaleString(), color: '#B91C1C' },
-    { label: data.labels.expectedRevenue, value: data.totalExpected.toLocaleString(), color: '#000' },
-    { label: data.labels.collectionRate, value: `${data.collectionRate.toFixed(1)}%`, color: '#000' }
+    { label: p(data.labels.totalCollected), value: data.totalCollected.toLocaleString(), color: '#1B4332' },
+    { label: p(data.labels.totalRemaining), value: data.totalRemaining.toLocaleString(), color: '#B91C1C' },
+    { label: p(data.labels.expectedRevenue), value: data.totalExpected.toLocaleString(), color: '#000' },
+    { label: p(data.labels.collectionRate), value: `${data.collectionRate.toFixed(1)}%`, color: '#000' }
   ];
 
   summaryItems.forEach((item, i) => {
     const x = 40 + (i * (boxWidth + 10));
-    doc.font(fontRegular).fontSize(9).fillColor('#666').text(reverseArabicText(item.label), x, summaryY, { width: boxWidth, align: 'center' });
+    doc.font(fontRegular).fontSize(9).fillColor('#666').text(item.label, x, summaryY, { width: boxWidth, align: 'center' });
     doc.font(fontBold).fontSize(14).fillColor(item.color).text(item.value, x, summaryY + 15, { width: boxWidth, align: 'center' });
   });
   doc.fillColor('#000');
@@ -144,13 +175,13 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   const colWidths = [80, 80, 60, 60, 60, 50, 70];
   const tableX = 40;
   const headers = [
-    data.labels.stores,
-    data.labels.tenant,
-    data.labels.expectedRent,
-    data.labels.paidAmount,
-    data.labels.remainingAmount,
-    data.labels.status,
-    data.labels.method
+    p(data.labels.stores),
+    p(data.labels.tenant),
+    p(data.labels.expectedRent),
+    p(data.labels.paidAmount),
+    p(data.labels.remainingAmount),
+    p(data.labels.status),
+    p(data.labels.method)
   ];
 
   let y = doc.y;
@@ -160,7 +191,7 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   
   let x = tableX + 5;
   headers.forEach((header, i) => {
-    doc.text(reverseArabicText(header), x, y, { width: colWidths[i], align: 'center' });
+    doc.text(header, x, y, { width: colWidths[i], align: 'center' });
     x += colWidths[i] + 5;
   });
 
@@ -180,17 +211,17 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
 
     x = tableX + 5;
     const values = [
-      store.name,
-      store.tenantName,
+      p(store.name),
+      p(store.tenantName),
       store.expectedRent.toLocaleString(),
       store.paidAmount > 0 ? store.paidAmount.toLocaleString() : '-',
       store.remainingAmount.toLocaleString(),
-      store.status,
-      store.paymentMethod
+      p(store.status),
+      p(store.paymentMethod)
     ];
 
     values.forEach((val, i) => {
-      doc.text(reverseArabicText(String(val)), x, y, { width: colWidths[i], align: 'center' });
+      doc.text(String(val), x, y, { width: colWidths[i], align: 'center' });
       x += colWidths[i] + 5;
     });
 
@@ -224,13 +255,19 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   const fontRegular = useAmiri ? 'Amiri' : 'Helvetica';
   const fontBold = useAmiri ? 'Amiri-Bold' : 'Helvetica-Bold';
 
+  // Add logo at top center
+  addLogo(doc);
+
+  // Helper to process text for Arabic RTL
+  const p = processArabicForPDF;
+
   const pageWidth = doc.page.width - 80;
   
-  doc.font(fontBold).fontSize(18).text(reverseArabicText(data.appTitle), { align: 'center' });
+  doc.font(fontBold).fontSize(18).text(p(data.appTitle), { align: 'center' });
   doc.moveDown(0.3);
-  doc.font(fontRegular).fontSize(14).text(reverseArabicText(`${data.reportTitle} - ${data.year}`), { align: 'center' });
+  doc.font(fontRegular).fontSize(14).text(p(`${data.reportTitle} - ${data.year}`), { align: 'center' });
   doc.moveDown(0.3);
-  doc.fontSize(10).fillColor('#666').text(reverseArabicText(data.printedOn), { align: 'center' });
+  doc.fontSize(10).fillColor('#666').text(p(data.printedOn), { align: 'center' });
   doc.fillColor('#000');
   
   doc.moveDown(1);
@@ -240,11 +277,11 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   const summaryY = doc.y;
   const boxWidth = (pageWidth - 20) / 2;
   
-  doc.font(fontRegular).fontSize(10).fillColor('#666').text(reverseArabicText(data.labels.totalAnnualCollection), 40, summaryY, { width: boxWidth, align: 'center' });
+  doc.font(fontRegular).fontSize(10).fillColor('#666').text(p(data.labels.totalAnnualCollection), 40, summaryY, { width: boxWidth, align: 'center' });
   doc.font(fontBold).fontSize(20).fillColor('#1B4332').text(data.grandTotal.toLocaleString(), 40, summaryY + 18, { width: boxWidth, align: 'center' });
-  doc.font(fontRegular).fontSize(8).fillColor('#666').text(reverseArabicText(data.labels.acrossAllMonths), 40, summaryY + 42, { width: boxWidth, align: 'center' });
+  doc.font(fontRegular).fontSize(8).fillColor('#666').text(p(data.labels.acrossAllMonths), 40, summaryY + 42, { width: boxWidth, align: 'center' });
 
-  doc.font(fontRegular).fontSize(10).fillColor('#666').text(reverseArabicText(data.labels.averageMonthly), 40 + boxWidth + 20, summaryY, { width: boxWidth, align: 'center' });
+  doc.font(fontRegular).fontSize(10).fillColor('#666').text(p(data.labels.averageMonthly), 40 + boxWidth + 20, summaryY, { width: boxWidth, align: 'center' });
   doc.font(fontBold).fontSize(20).fillColor('#000').text(Math.round(data.averageMonthly).toLocaleString(), 40 + boxWidth + 20, summaryY + 18, { width: boxWidth, align: 'center' });
   
   doc.fillColor('#000');
@@ -254,14 +291,14 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   const colWidths = [45, 75, 75, 40, 60, 60, 60, 50];
   const tableX = 40;
   const headers = [
-    data.labels.storeId,
-    data.labels.storeName,
-    data.labels.tenantName,
-    data.labels.monthsCount,
-    data.labels.annualRent,
-    data.labels.paidAmount,
-    data.labels.remainingAmount,
-    data.labels.status
+    p(data.labels.storeId),
+    p(data.labels.storeName),
+    p(data.labels.tenantName),
+    p(data.labels.monthsCount),
+    p(data.labels.annualRent),
+    p(data.labels.paidAmount),
+    p(data.labels.remainingAmount),
+    p(data.labels.status)
   ];
 
   let y = doc.y;
@@ -271,7 +308,7 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   
   let x = tableX + 3;
   headers.forEach((header, i) => {
-    doc.text(reverseArabicText(header), x, y, { width: colWidths[i], align: 'center' });
+    doc.text(header, x, y, { width: colWidths[i], align: 'center' });
     x += colWidths[i] + 3;
   });
 
@@ -292,17 +329,17 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
     x = tableX + 3;
     const values = [
       `#${store.storeId}`,
-      store.name,
-      store.tenantName,
+      p(store.name),
+      p(store.tenantName),
       '12',
       store.annualRent.toLocaleString(),
       store.paidAmount.toLocaleString(),
       store.remainingAmount.toLocaleString(),
-      store.status
+      p(store.status)
     ];
 
     values.forEach((val, i) => {
-      doc.text(reverseArabicText(String(val)), x, y, { width: colWidths[i], align: 'center' });
+      doc.text(String(val), x, y, { width: colWidths[i], align: 'center' });
       x += colWidths[i] + 3;
     });
 
