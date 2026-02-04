@@ -71,11 +71,25 @@ interface AnnualReportData {
 }
 
 
+// Convert Arabic-Indic numerals (٠-٩) to Western Arabic numerals (0-9)
+function toEnglishNumbers(text: string): string {
+  const arabicNumerals = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  let result = text;
+  arabicNumerals.forEach((arabic, index) => {
+    result = result.replace(new RegExp(arabic, 'g'), index.toString());
+  });
+  return result;
+}
+
 // Process Arabic text for RTL display in PDFKit
 // Reverse word order so sentences read right-to-left when rendered
 // Keep individual word characters intact for proper ligatures
+// Convert Arabic numerals to English ones
 function processArabicForPDF(text: string): string {
   if (!text) return '';
+  
+  // First convert any Arabic numerals to English
+  text = toEnglishNumbers(text);
   
   const arabicRange = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
   if (!arabicRange.test(text)) return text;
