@@ -12,6 +12,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   BarChart,
   Bar,
   XAxis,
@@ -28,8 +35,24 @@ import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 
+const months = [
+  'January', 'February', 'March', 'April', 'May', 'June', 
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
 export default function Dashboard() {
-  const { data: stats, isLoading, refetch } = useDashboardStats();
+  const currentDate = new Date();
+  const [selectedMonth, setSelectedMonth] = useState<string>(
+    currentDate.toLocaleString('en-US', { month: 'long' })
+  );
+  const [selectedYear, setSelectedYear] = useState<string>(
+    currentDate.getFullYear().toString()
+  );
+  
+  const { data: stats, isLoading, refetch } = useDashboardStats({ 
+    month: selectedMonth, 
+    year: selectedYear 
+  });
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -57,16 +80,38 @@ export default function Dashboard() {
             <h1 className="text-3xl font-bold font-display text-foreground">{t("dashboard")}</h1>
             <p className="text-muted-foreground mt-1">{t("dashboard_performance")}</p>
           </div>
-          <Dialog open={isPaymentModalOpen} onOpenChange={setIsPaymentModalOpen}>
-            <DialogTrigger asChild>
-              <Button size="lg" className="shadow-lg shadow-primary/20">
-                <Plus className="mr-2 h-4 w-4" /> {t("record_payment")}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
-              <PaymentForm onSuccess={() => setIsPaymentModalOpen(false)} />
-            </DialogContent>
-          </Dialog>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger className="w-[140px]" data-testid="select-dashboard-month">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {months.map(m => (
+                  <SelectItem key={m} value={m}>{t(m.toLowerCase())}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <SelectTrigger className="w-[100px]" data-testid="select-dashboard-year">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="2024">2024</SelectItem>
+                <SelectItem value="2025">2025</SelectItem>
+                <SelectItem value="2026">2026</SelectItem>
+              </SelectContent>
+            </Select>
+            <Dialog open={isPaymentModalOpen} onOpenChange={setIsPaymentModalOpen}>
+              <DialogTrigger asChild>
+                <Button size="lg" className="shadow-lg shadow-primary/20">
+                  <Plus className="mr-2 h-4 w-4" /> {t("record_payment")}
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[500px]">
+                <PaymentForm onSuccess={() => setIsPaymentModalOpen(false)} />
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
 
         {/* Stats Grid */}
