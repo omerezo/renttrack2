@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit';
 import path from 'path';
+import fs from 'fs';
 
 const FONT_PATH = path.join(process.cwd(), 'server/fonts');
 
@@ -93,18 +94,25 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   const amiriFont = path.join(FONT_PATH, 'Amiri-Regular.ttf');
   const amiriBold = path.join(FONT_PATH, 'Amiri-Bold.ttf');
   
+  let useAmiri = false;
   try {
-    doc.registerFont('Amiri', amiriFont);
-    doc.registerFont('Amiri-Bold', amiriBold);
+    if (fs.existsSync(amiriFont) && fs.existsSync(amiriBold)) {
+      doc.registerFont('Amiri', amiriFont);
+      doc.registerFont('Amiri-Bold', amiriBold);
+      useAmiri = true;
+    }
   } catch (e) {
-    console.log('Using default font - Arabic fonts not available');
+    console.log('Using default font - Arabic fonts not available:', e);
   }
+  
+  const fontRegular = useAmiri ? 'Amiri' : 'Helvetica';
+  const fontBold = useAmiri ? 'Amiri-Bold' : 'Helvetica-Bold';
 
   const pageWidth = doc.page.width - 80;
   
-  doc.font('Amiri-Bold').fontSize(18).text(reverseArabicText(data.appTitle), { align: 'center' });
+  doc.font(fontBold).fontSize(18).text(reverseArabicText(data.appTitle), { align: 'center' });
   doc.moveDown(0.3);
-  doc.font('Amiri').fontSize(14).text(reverseArabicText(`${data.reportTitle} - ${data.month} ${data.year}`), { align: 'center' });
+  doc.font(fontRegular).fontSize(14).text(reverseArabicText(`${data.reportTitle} - ${data.month} ${data.year}`), { align: 'center' });
   doc.moveDown(0.3);
   doc.fontSize(10).fillColor('#666').text(reverseArabicText(data.printedOn), { align: 'center' });
   doc.fillColor('#000');
@@ -125,8 +133,8 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
 
   summaryItems.forEach((item, i) => {
     const x = 40 + (i * (boxWidth + 10));
-    doc.font('Amiri').fontSize(9).fillColor('#666').text(reverseArabicText(item.label), x, summaryY, { width: boxWidth, align: 'center' });
-    doc.font('Amiri-Bold').fontSize(14).fillColor(item.color).text(item.value, x, summaryY + 15, { width: boxWidth, align: 'center' });
+    doc.font(fontRegular).fontSize(9).fillColor('#666').text(reverseArabicText(item.label), x, summaryY, { width: boxWidth, align: 'center' });
+    doc.font(fontBold).fontSize(14).fillColor(item.color).text(item.value, x, summaryY + 15, { width: boxWidth, align: 'center' });
   });
   doc.fillColor('#000');
   
@@ -146,7 +154,7 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   ];
 
   let y = doc.y;
-  doc.font('Amiri-Bold').fontSize(9).fillColor('#333');
+  doc.font(fontBold).fontSize(9).fillColor('#333');
   doc.rect(tableX, y - 5, pageWidth + 20, 20).fill('#f5f5f5');
   doc.fillColor('#333');
   
@@ -157,7 +165,7 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   });
 
   y += 25;
-  doc.font('Amiri').fontSize(8);
+  doc.font(fontRegular).fontSize(8);
 
   data.stores.forEach((store, idx) => {
     if (y > 750) {
@@ -202,18 +210,25 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   const amiriFont = path.join(FONT_PATH, 'Amiri-Regular.ttf');
   const amiriBold = path.join(FONT_PATH, 'Amiri-Bold.ttf');
   
+  let useAmiri = false;
   try {
-    doc.registerFont('Amiri', amiriFont);
-    doc.registerFont('Amiri-Bold', amiriBold);
+    if (fs.existsSync(amiriFont) && fs.existsSync(amiriBold)) {
+      doc.registerFont('Amiri', amiriFont);
+      doc.registerFont('Amiri-Bold', amiriBold);
+      useAmiri = true;
+    }
   } catch (e) {
-    console.log('Using default font - Arabic fonts not available');
+    console.log('Using default font - Arabic fonts not available:', e);
   }
+  
+  const fontRegular = useAmiri ? 'Amiri' : 'Helvetica';
+  const fontBold = useAmiri ? 'Amiri-Bold' : 'Helvetica-Bold';
 
   const pageWidth = doc.page.width - 80;
   
-  doc.font('Amiri-Bold').fontSize(18).text(reverseArabicText(data.appTitle), { align: 'center' });
+  doc.font(fontBold).fontSize(18).text(reverseArabicText(data.appTitle), { align: 'center' });
   doc.moveDown(0.3);
-  doc.font('Amiri').fontSize(14).text(reverseArabicText(`${data.reportTitle} - ${data.year}`), { align: 'center' });
+  doc.font(fontRegular).fontSize(14).text(reverseArabicText(`${data.reportTitle} - ${data.year}`), { align: 'center' });
   doc.moveDown(0.3);
   doc.fontSize(10).fillColor('#666').text(reverseArabicText(data.printedOn), { align: 'center' });
   doc.fillColor('#000');
@@ -225,12 +240,12 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   const summaryY = doc.y;
   const boxWidth = (pageWidth - 20) / 2;
   
-  doc.font('Amiri').fontSize(10).fillColor('#666').text(reverseArabicText(data.labels.totalAnnualCollection), 40, summaryY, { width: boxWidth, align: 'center' });
-  doc.font('Amiri-Bold').fontSize(20).fillColor('#1B4332').text(data.grandTotal.toLocaleString(), 40, summaryY + 18, { width: boxWidth, align: 'center' });
-  doc.font('Amiri').fontSize(8).fillColor('#666').text(reverseArabicText(data.labels.acrossAllMonths), 40, summaryY + 42, { width: boxWidth, align: 'center' });
+  doc.font(fontRegular).fontSize(10).fillColor('#666').text(reverseArabicText(data.labels.totalAnnualCollection), 40, summaryY, { width: boxWidth, align: 'center' });
+  doc.font(fontBold).fontSize(20).fillColor('#1B4332').text(data.grandTotal.toLocaleString(), 40, summaryY + 18, { width: boxWidth, align: 'center' });
+  doc.font(fontRegular).fontSize(8).fillColor('#666').text(reverseArabicText(data.labels.acrossAllMonths), 40, summaryY + 42, { width: boxWidth, align: 'center' });
 
-  doc.font('Amiri').fontSize(10).fillColor('#666').text(reverseArabicText(data.labels.averageMonthly), 40 + boxWidth + 20, summaryY, { width: boxWidth, align: 'center' });
-  doc.font('Amiri-Bold').fontSize(20).fillColor('#000').text(Math.round(data.averageMonthly).toLocaleString(), 40 + boxWidth + 20, summaryY + 18, { width: boxWidth, align: 'center' });
+  doc.font(fontRegular).fontSize(10).fillColor('#666').text(reverseArabicText(data.labels.averageMonthly), 40 + boxWidth + 20, summaryY, { width: boxWidth, align: 'center' });
+  doc.font(fontBold).fontSize(20).fillColor('#000').text(Math.round(data.averageMonthly).toLocaleString(), 40 + boxWidth + 20, summaryY + 18, { width: boxWidth, align: 'center' });
   
   doc.fillColor('#000');
   doc.y = summaryY + 70;
@@ -250,7 +265,7 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   ];
 
   let y = doc.y;
-  doc.font('Amiri-Bold').fontSize(8).fillColor('#333');
+  doc.font(fontBold).fontSize(8).fillColor('#333');
   doc.rect(tableX, y - 5, pageWidth + 20, 20).fill('#f5f5f5');
   doc.fillColor('#333');
   
@@ -261,7 +276,7 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   });
 
   y += 25;
-  doc.font('Amiri').fontSize(7);
+  doc.font(fontRegular).fontSize(7);
 
   data.stores.forEach((store, idx) => {
     if (y > 750) {
