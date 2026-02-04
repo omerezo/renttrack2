@@ -71,6 +71,12 @@ interface AnnualReportData {
 }
 
 
+// Check if text contains Arabic characters
+function isArabicText(text: string): boolean {
+  const arabicRange = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+  return arabicRange.test(text);
+}
+
 // Convert Arabic-Indic numerals (٠-٩) to Western Arabic numerals (0-9)
 function toEnglishNumbers(text: string): string {
   const arabicNumerals = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -146,11 +152,14 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   // Helper to process text for Arabic RTL
   const p = processArabicForPDF;
   
-  doc.font(fontBold).fontSize(18).text(p(data.appTitle), { align: 'center' });
+  // Detect if Arabic report
+  const isArabic = isArabicText(data.appTitle);
+
+  doc.font(fontBold).fontSize(20).text(p(data.appTitle), { align: 'center' });
   doc.moveDown(0.3);
-  doc.font(fontRegular).fontSize(14).text(p(`${data.reportTitle} - ${data.month} ${data.year}`), { align: 'center' });
+  doc.font(fontRegular).fontSize(15).text(p(`${data.reportTitle} - ${data.month} ${data.year}`), { align: 'center' });
   doc.moveDown(0.3);
-  doc.fontSize(10).fillColor('#666').text(p(data.printedOn), { align: 'center' });
+  doc.fontSize(11).fillColor('#666').text(p(data.printedOn), { align: 'center' });
   doc.fillColor('#000');
   
   doc.moveDown(1);
@@ -160,26 +169,31 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   const summaryY = doc.y;
   const boxWidth = (pageWidth - 30) / 4;
   
-  const summaryItems = [
+  let summaryItems = [
     { label: p(data.labels.totalCollected), value: data.totalCollected.toLocaleString(), color: '#1B4332' },
     { label: p(data.labels.totalRemaining), value: data.totalRemaining.toLocaleString(), color: '#B91C1C' },
     { label: p(data.labels.expectedRevenue), value: data.totalExpected.toLocaleString(), color: '#000' },
     { label: p(data.labels.collectionRate), value: `${data.collectionRate.toFixed(1)}%`, color: '#000' }
   ];
+  
+  // Reverse summary order for Arabic (RTL)
+  if (isArabic) {
+    summaryItems = summaryItems.reverse();
+  }
 
   summaryItems.forEach((item, i) => {
     const x = 40 + (i * (boxWidth + 10));
-    doc.font(fontRegular).fontSize(9).fillColor('#666').text(item.label, x, summaryY, { width: boxWidth, align: 'center' });
-    doc.font(fontBold).fontSize(14).fillColor(item.color).text(item.value, x, summaryY + 15, { width: boxWidth, align: 'center' });
+    doc.font(fontRegular).fontSize(10).fillColor('#666').text(item.label, x, summaryY, { width: boxWidth, align: 'center' });
+    doc.font(fontBold).fontSize(15).fillColor(item.color).text(item.value, x, summaryY + 16, { width: boxWidth, align: 'center' });
   });
   doc.fillColor('#000');
   
   doc.y = summaryY + 50;
   doc.moveDown(1);
 
-  const colWidths = [80, 80, 60, 60, 60, 50, 70];
+  let colWidths = [80, 80, 60, 60, 60, 50, 70];
   const tableX = 40;
-  const headers = [
+  let headers = [
     p(data.labels.stores),
     p(data.labels.tenant),
     p(data.labels.expectedRent),
@@ -189,9 +203,15 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
     p(data.labels.method)
   ];
 
+  // Reverse columns for Arabic (RTL)
+  if (isArabic) {
+    headers = headers.reverse();
+    colWidths = colWidths.reverse();
+  }
+
   let y = doc.y;
-  doc.font(fontBold).fontSize(9).fillColor('#333');
-  doc.rect(tableX, y - 5, pageWidth + 20, 20).fill('#f5f5f5');
+  doc.font(fontBold).fontSize(10).fillColor('#333');
+  doc.rect(tableX, y - 5, pageWidth + 20, 22).fill('#f5f5f5');
   doc.fillColor('#333');
   
   let x = tableX + 5;
@@ -200,8 +220,8 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
     x += colWidths[i] + 5;
   });
 
-  y += 25;
-  doc.font(fontRegular).fontSize(8);
+  y += 27;
+  doc.font(fontRegular).fontSize(9);
 
   data.stores.forEach((store, idx) => {
     if (y > 750) {
@@ -210,12 +230,12 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
     }
 
     if (idx % 2 === 0) {
-      doc.rect(tableX, y - 3, pageWidth + 20, 18).fill('#fafafa');
+      doc.rect(tableX, y - 3, pageWidth + 20, 20).fill('#fafafa');
     }
     doc.fillColor('#000');
 
     x = tableX + 5;
-    const values = [
+    let values = [
       p(store.name),
       p(store.tenantName),
       store.expectedRent.toLocaleString(),
@@ -225,12 +245,17 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
       p(store.paymentMethod)
     ];
 
+    // Reverse values for Arabic (RTL)
+    if (isArabic) {
+      values = values.reverse();
+    }
+
     values.forEach((val, i) => {
       doc.text(String(val), x, y, { width: colWidths[i], align: 'center' });
       x += colWidths[i] + 5;
     });
 
-    y += 18;
+    y += 20;
   });
 
   return doc;
@@ -266,13 +291,16 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   // Helper to process text for Arabic RTL
   const p = processArabicForPDF;
 
+  // Detect if Arabic report
+  const isArabic = isArabicText(data.appTitle);
+
   const pageWidth = doc.page.width - 80;
   
-  doc.font(fontBold).fontSize(18).text(p(data.appTitle), { align: 'center' });
+  doc.font(fontBold).fontSize(20).text(p(data.appTitle), { align: 'center' });
   doc.moveDown(0.3);
-  doc.font(fontRegular).fontSize(14).text(p(`${data.reportTitle} - ${data.year}`), { align: 'center' });
+  doc.font(fontRegular).fontSize(15).text(p(`${data.reportTitle} - ${data.year}`), { align: 'center' });
   doc.moveDown(0.3);
-  doc.fontSize(10).fillColor('#666').text(p(data.printedOn), { align: 'center' });
+  doc.fontSize(11).fillColor('#666').text(p(data.printedOn), { align: 'center' });
   doc.fillColor('#000');
   
   doc.moveDown(1);
@@ -282,20 +310,24 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   const summaryY = doc.y;
   const boxWidth = (pageWidth - 20) / 2;
   
-  doc.font(fontRegular).fontSize(10).fillColor('#666').text(p(data.labels.totalAnnualCollection), 40, summaryY, { width: boxWidth, align: 'center' });
-  doc.font(fontBold).fontSize(20).fillColor('#1B4332').text(data.grandTotal.toLocaleString(), 40, summaryY + 18, { width: boxWidth, align: 'center' });
-  doc.font(fontRegular).fontSize(8).fillColor('#666').text(p(data.labels.acrossAllMonths), 40, summaryY + 42, { width: boxWidth, align: 'center' });
+  // For Arabic, swap the position of the two summary boxes
+  const leftBox = isArabic ? 40 + boxWidth + 20 : 40;
+  const rightBox = isArabic ? 40 : 40 + boxWidth + 20;
+  
+  doc.font(fontRegular).fontSize(11).fillColor('#666').text(p(data.labels.totalAnnualCollection), leftBox, summaryY, { width: boxWidth, align: 'center' });
+  doc.font(fontBold).fontSize(22).fillColor('#1B4332').text(data.grandTotal.toLocaleString(), leftBox, summaryY + 20, { width: boxWidth, align: 'center' });
+  doc.font(fontRegular).fontSize(9).fillColor('#666').text(p(data.labels.acrossAllMonths), leftBox, summaryY + 46, { width: boxWidth, align: 'center' });
 
-  doc.font(fontRegular).fontSize(10).fillColor('#666').text(p(data.labels.averageMonthly), 40 + boxWidth + 20, summaryY, { width: boxWidth, align: 'center' });
-  doc.font(fontBold).fontSize(20).fillColor('#000').text(Math.round(data.averageMonthly).toLocaleString(), 40 + boxWidth + 20, summaryY + 18, { width: boxWidth, align: 'center' });
+  doc.font(fontRegular).fontSize(11).fillColor('#666').text(p(data.labels.averageMonthly), rightBox, summaryY, { width: boxWidth, align: 'center' });
+  doc.font(fontBold).fontSize(22).fillColor('#000').text(Math.round(data.averageMonthly).toLocaleString(), rightBox, summaryY + 20, { width: boxWidth, align: 'center' });
   
   doc.fillColor('#000');
   doc.y = summaryY + 70;
   doc.moveDown(1);
 
-  const colWidths = [45, 75, 75, 40, 60, 60, 60, 50];
+  let colWidths = [45, 75, 75, 40, 60, 60, 60, 50];
   const tableX = 40;
-  const headers = [
+  let headers = [
     p(data.labels.storeId),
     p(data.labels.storeName),
     p(data.labels.tenantName),
@@ -306,9 +338,15 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
     p(data.labels.status)
   ];
 
+  // Reverse columns for Arabic (RTL)
+  if (isArabic) {
+    headers = headers.reverse();
+    colWidths = colWidths.reverse();
+  }
+
   let y = doc.y;
-  doc.font(fontBold).fontSize(8).fillColor('#333');
-  doc.rect(tableX, y - 5, pageWidth + 20, 20).fill('#f5f5f5');
+  doc.font(fontBold).fontSize(9).fillColor('#333');
+  doc.rect(tableX, y - 5, pageWidth + 20, 22).fill('#f5f5f5');
   doc.fillColor('#333');
   
   let x = tableX + 3;
@@ -317,8 +355,8 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
     x += colWidths[i] + 3;
   });
 
-  y += 25;
-  doc.font(fontRegular).fontSize(7);
+  y += 27;
+  doc.font(fontRegular).fontSize(8);
 
   data.stores.forEach((store, idx) => {
     if (y > 750) {
@@ -327,12 +365,12 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
     }
 
     if (idx % 2 === 0) {
-      doc.rect(tableX, y - 3, pageWidth + 20, 16).fill('#fafafa');
+      doc.rect(tableX, y - 3, pageWidth + 20, 18).fill('#fafafa');
     }
     doc.fillColor('#000');
 
     x = tableX + 3;
-    const values = [
+    let values = [
       `#${store.storeId}`,
       p(store.name),
       p(store.tenantName),
@@ -343,12 +381,17 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
       p(store.status)
     ];
 
+    // Reverse values for Arabic (RTL)
+    if (isArabic) {
+      values = values.reverse();
+    }
+
     values.forEach((val, i) => {
       doc.text(String(val), x, y, { width: colWidths[i], align: 'center' });
       x += colWidths[i] + 3;
     });
 
-    y += 16;
+    y += 18;
   });
 
   return doc;
