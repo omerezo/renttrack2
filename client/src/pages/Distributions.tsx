@@ -39,6 +39,19 @@ export default function Distributions() {
     }
   });
 
+  // Fetch all payments for the selected year (for yearly report)
+  const { data: yearlyPayments } = useQuery<any[]>({
+    queryKey: ["/api/payments", { year: selectedYear }],
+    queryFn: async () => {
+      const res = await fetch(`/api/payments?year=${selectedYear}`);
+      if (!res.ok) throw new Error("Failed to fetch yearly payments");
+      return res.json();
+    }
+  });
+
+  // Calculate yearly total from payments
+  const yearlyTotalCollected = yearlyPayments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
+
   const months = [
     'January','February','March','April','May','June',
     'July','August','September','October','November','December'
@@ -177,24 +190,15 @@ export default function Distributions() {
   };
 
   const handlePrintAnnual = () => {
-    const yearDistributions = distributions?.filter(d => d.year === selectedYear) || [];
+    // Calculate distributions based on actual payments for the year
     const yearlyBreakdown: Record<string, { amount: number, percentage: number }> = {};
     STAKEHOLDERS_CONFIG.forEach(s => {
-      yearlyBreakdown[s.name] = { amount: 0, percentage: s.percentage };
+      yearlyBreakdown[s.name] = { 
+        amount: yearlyTotalCollected * (s.percentage / 100), 
+        percentage: s.percentage 
+      };
     });
 
-    if (yearDistributions.length > 0) {
-      yearDistributions.forEach(d => {
-        const data = Array.isArray(d.distributionData) ? d.distributionData : [];
-        data.forEach((item: any) => {
-          if (yearlyBreakdown[item.name]) {
-            yearlyBreakdown[item.name].amount += Number(item.amount);
-          }
-        });
-      });
-    }
-
-    const totalYearly = Object.values(yearlyBreakdown).reduce((sum, d) => sum + d.amount, 0);
     const isArabic = i18n.language === 'ar';
     const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
 
@@ -220,9 +224,9 @@ export default function Distributions() {
         </head>
         <body>
           <div class="header"><img src="${waqfLogo}" alt="Logo" style="height: 60px; margin: 0 auto 10px auto; display: block;" /><h1>${t("app_title")}</h1><h2>${t("annual_distribution_report")} - ${selectedYear}</h2></div>
-          <div class="report-info"><span>${t("year")}: ${selectedYear}</span></div>
+          <div class="report-info"><span>${t("year")}: ${selectedYear}</span><span>${t("total_collected")}: ${yearlyTotalCollected.toLocaleString()}</span></div>
           <div class="grid">${Object.entries(yearlyBreakdown).map(([name, data]) => `<div class="item"><span>${name} (${data.percentage.toFixed(2)}%)</span><span>${data.amount.toLocaleString()}</span></div>`).join('')}</div>
-          <div class="total"><span>${t("total_distributed")}</span><span>${totalYearly.toLocaleString()}</span></div>
+          <div class="total"><span>${t("total_distributed")}</span><span>${yearlyTotalCollected.toLocaleString()}</span></div>
           <div class="timestamp">${t("printed_on")}: ${timestamp}</div>
         </body>
       </html>
@@ -249,27 +253,11 @@ export default function Distributions() {
   };
 
   const handleExportAnnualCSV = () => {
-    const yearDistributions = distributions?.filter(d => d.year === selectedYear) || [];
-    const yearlyBreakdown: Record<string, { amount: number, percentage: number }> = {};
-    STAKEHOLDERS_CONFIG.forEach(s => {
-      yearlyBreakdown[s.name] = { amount: 0, percentage: s.percentage };
-    });
-
-    if (yearDistributions.length > 0) {
-      yearDistributions.forEach(d => {
-        const data = Array.isArray(d.distributionData) ? d.distributionData : [];
-        data.forEach((item: any) => {
-          if (yearlyBreakdown[item.name]) {
-            yearlyBreakdown[item.name].amount += Number(item.amount);
-          }
-        });
-      });
-    }
-
-    const exportData = Object.entries(yearlyBreakdown).map(([name, data]) => ({
-      name,
-      percentage: data.percentage.toFixed(2) + '%',
-      amount: data.amount.toFixed(2)
+    // Calculate distributions based on actual payments for the year
+    const exportData = STAKEHOLDERS_CONFIG.map(s => ({
+      name: s.name,
+      percentage: s.percentage.toFixed(2) + '%',
+      amount: (yearlyTotalCollected * (s.percentage / 100)).toFixed(2)
     }));
 
     const headers = [

@@ -17,12 +17,18 @@ export default function MonthlyReports() {
   const { t, i18n } = useTranslation();
   const [month, setMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
   const [year, setYear] = useState<string>(new Date().getFullYear().toString());
+  const [storeFilter, setStoreFilter] = useState<string>("all");
+  const [tenantFilter, setTenantFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   
   const { data: stores } = useStores();
   const { data: payments } = usePayments({ month, year });
   const { toast } = useToast();
   
   const activeStores = stores?.filter(s => s.isActive) || [];
+  
+  // Get unique tenant names for filter dropdown
+  const uniqueTenants = Array.from(new Set(activeStores.map(s => s.tenantName))).filter(Boolean);
 
   const months = [
     'January', 'February', 'March', 'April', 'May', 'June', 
@@ -39,10 +45,46 @@ export default function MonthlyReports() {
     storePaymentAggregation.set(p.storeId, current);
   });
 
+  // Helper to compute status for a store
+  const getStoreStatus = (storeId: number) => {
+    const aggregation = storePaymentAggregation.get(storeId);
+    const store = activeStores.find(s => s.id === storeId);
+    if (!aggregation || !store) return 'unpaid';
+    const expectedAmount = aggregation.lastRentAtTime ? Number(aggregation.lastRentAtTime) : Number(store.monthlyRent);
+    if (aggregation.totalPaid >= expectedAmount) return 'paid';
+    return 'partial';
+  };
+
+  // Apply filters
+  const filteredStores = activeStores.filter(store => {
+    // Store filter
+    if (storeFilter !== "all" && store.id.toString() !== storeFilter) return false;
+    // Tenant filter
+    if (tenantFilter !== "all" && store.tenantName !== tenantFilter) return false;
+    // Status filter
+    if (statusFilter !== "all") {
+      const status = getStoreStatus(store.id);
+      if (statusFilter !== status) return false;
+    }
+    return true;
+  });
+
   const totalCollected = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
   const totalExpected = activeStores?.reduce((sum, s) => sum + Number(s.monthlyRent), 0) || 0;
   const totalRemaining = Math.max(0, totalExpected - totalCollected);
   const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
+
+  // Filtered totals
+  const filteredCollected = filteredStores.reduce((sum, store) => {
+    const aggregation = storePaymentAggregation.get(store.id);
+    return sum + (aggregation?.totalPaid || 0);
+  }, 0);
+  const filteredExpected = filteredStores.reduce((sum, s) => {
+    const aggregation = storePaymentAggregation.get(s.id);
+    return sum + (aggregation?.lastRentAtTime ? Number(aggregation.lastRentAtTime) : Number(s.monthlyRent));
+  }, 0);
+  const filteredRemaining = Math.max(0, filteredExpected - filteredCollected);
+  const filteredRate = filteredExpected > 0 ? (filteredCollected / filteredExpected) * 100 : 0;
 
   const handleExportPDF = () => {
     const url = `/api/reports/monthly/pdf?month=${encodeURIComponent(month)}&year=${encodeURIComponent(year)}&lang=${i18n.language}`;
@@ -50,12 +92,12 @@ export default function MonthlyReports() {
   };
 
   const handleExportCSV = () => {
-    if (!activeStores || activeStores.length === 0) {
+    if (!filteredStores || filteredStores.length === 0) {
       toast({ title: t("no_data_export"), variant: "destructive" });
       return;
     }
 
-    const exportData = activeStores.map(store => {
+    const exportData = filteredStores.map(store => {
       const aggregation = storePaymentAggregation.get(store.id);
       const isPaid = !!aggregation;
       const paidAmount = aggregation?.totalPaid || 0;
@@ -98,7 +140,7 @@ export default function MonthlyReports() {
             <h1 className="text-3xl font-bold font-display text-foreground">{t("monthly_report")}</h1>
             <p className="text-muted-foreground mt-1">{t("detailed_breakdown")} {t(month.toLowerCase())} {year}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Select value={month} onValueChange={setMonth}>
               <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -124,6 +166,52 @@ export default function MonthlyReports() {
           </div>
         </div>
 
+        {/* Filters Row */}
+        <div className="flex gap-3 flex-wrap print:hidden">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-muted-foreground">{t("store")}</label>
+            <Select value={storeFilter} onValueChange={setStoreFilter}>
+              <SelectTrigger className="w-[160px]" data-testid="select-store-filter">
+                <SelectValue placeholder={t("all_stores")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("all_stores")}</SelectItem>
+                {activeStores.map(s => (
+                  <SelectItem key={s.id} value={s.id.toString()}>{s.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-muted-foreground">{t("tenant")}</label>
+            <Select value={tenantFilter} onValueChange={setTenantFilter}>
+              <SelectTrigger className="w-[160px]" data-testid="select-tenant-filter">
+                <SelectValue placeholder={t("all_tenants")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("all_tenants")}</SelectItem>
+                {uniqueTenants.map(tenant => (
+                  <SelectItem key={tenant} value={tenant}>{tenant}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-muted-foreground">{t("status")}</label>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[140px]" data-testid="select-status-filter">
+                <SelectValue placeholder={t("all_status")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("all_status")}</SelectItem>
+                <SelectItem value="paid">{t("paid")}</SelectItem>
+                <SelectItem value="partial">{t("partial")}</SelectItem>
+                <SelectItem value="unpaid">{t("unpaid")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         {/* This header only shows during print */}
         <div className="print-header" style={{ display: 'none' }}>
           <div style={{ textAlign: 'center', marginBottom: '2rem', paddingBottom: '1rem', borderBottom: '1px solid #ccc' }}>
@@ -142,21 +230,21 @@ export default function MonthlyReports() {
         <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 grid grid-cols-4 gap-4 print:border-none print:bg-white print:p-0 print:mb-8">
           <div>
             <p className="text-sm font-medium text-muted-foreground print:text-black">{t("total_collected")}</p>
-            <p className="text-2xl font-bold text-primary print:text-black">{totalCollected.toLocaleString()}</p>
+            <p className="text-2xl font-bold text-primary print:text-black">{filteredCollected.toLocaleString()}</p>
           </div>
           <div>
              <p className="text-sm font-medium text-muted-foreground print:text-black">{t("remaining_amount")}</p>
-             <p className="text-2xl font-bold text-rose-600 print:text-black">{totalRemaining.toLocaleString()}</p>
+             <p className="text-2xl font-bold text-rose-600 print:text-black">{filteredRemaining.toLocaleString()}</p>
           </div>
           <div>
              <p className="text-sm font-medium text-muted-foreground print:text-black">{t("expected_revenue")}</p>
-             <p className="text-2xl font-bold text-foreground print:text-black">{totalExpected.toLocaleString()}</p>
+             <p className="text-2xl font-bold text-foreground print:text-black">{filteredExpected.toLocaleString()}</p>
           </div>
           <div>
              <p className="text-sm font-medium text-muted-foreground print:text-black">{t("collection_rate")}</p>
              <div className="flex items-center gap-2">
-               <p className="text-2xl font-bold text-foreground print:text-black">{collectionRate.toFixed(1)}%</p>
-               {collectionRate >= 100 ? <CheckCircle2 className="text-emerald-500 print:hidden" /> : <div className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full print:bg-transparent print:p-0 print:text-black">{t("pending")}</div>}
+               <p className="text-2xl font-bold text-foreground print:text-black">{filteredRate.toFixed(1)}%</p>
+               {filteredRate >= 100 ? <CheckCircle2 className="text-emerald-500 print:hidden" /> : <div className="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full print:bg-transparent print:p-0 print:text-black">{t("pending")}</div>}
              </div>
           </div>
         </div>
@@ -175,7 +263,7 @@ export default function MonthlyReports() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {activeStores?.map(store => {
+              {filteredStores?.map(store => {
                 const aggregation = storePaymentAggregation.get(store.id);
                 const isPaid = !!aggregation;
                 const paidAmount = aggregation?.totalPaid || 0;
