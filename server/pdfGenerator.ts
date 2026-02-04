@@ -1,6 +1,10 @@
 import PDFDocument from 'pdfkit';
 import path from 'path';
 import fs from 'fs';
+// @ts-ignore - bidi-js doesn't have type declarations
+import bidiFactory from 'bidi-js';
+
+const bidi = bidiFactory();
 
 const FONT_PATH = path.join(process.cwd(), 'server/fonts');
 const LOGO_PATH = path.join(process.cwd(), 'server/assets/logo.png');
@@ -71,11 +75,26 @@ interface AnnualReportData {
 }
 
 
-// Process text for PDF - Arabic text is passed through as-is
-// Amiri font handles Arabic character shaping and ligatures correctly
-// We use center alignment for all text which works well for both LTR and RTL
+// Process text for PDF with proper RTL support using bidi-js
+// This reorders characters for visual display while preserving Arabic ligatures
 function processArabicForPDF(text: string): string {
-  return text || '';
+  if (!text) return '';
+  
+  const arabicRange = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+  if (!arabicRange.test(text)) return text;
+  
+  try {
+    // Get embedding levels for each character
+    const embeddingLevels = bidi.getEmbeddingLevels(text, 'rtl');
+    
+    // Reorder for visual display (what PDFKit needs for rendering)
+    const reordered = bidi.getReorderedString(text, embeddingLevels);
+    
+    return reordered;
+  } catch (e) {
+    console.log('Bidi processing error:', e);
+    return text;
+  }
 }
 
 function addLogo(doc: InstanceType<typeof PDFDocument>): void {
