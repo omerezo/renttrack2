@@ -71,28 +71,11 @@ interface AnnualReportData {
 }
 
 
-// Reverse Arabic text for RTL display in PDFKit
+// Process text for PDF - Arabic text is passed through as-is
+// Amiri font handles Arabic character shaping and ligatures correctly
+// We use center alignment for all text which works well for both LTR and RTL
 function processArabicForPDF(text: string): string {
-  if (!text) return text;
-  
-  const arabicRange = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
-  if (!arabicRange.test(text)) return text;
-  
-  // Split text into words and numbers
-  const parts = text.split(/(\s+|\d+(?:,\d{3})*(?:\.\d+)?%?)/);
-  
-  // Reverse the order of parts for RTL display
-  const reversedParts = parts.reverse().map(part => {
-    // Keep numbers in original order
-    if (/^\d/.test(part) || /^\s+$/.test(part)) return part;
-    // Reverse Arabic word characters for proper shaping
-    if (arabicRange.test(part)) {
-      return part.split('').reverse().join('');
-    }
-    return part;
-  });
-  
-  return reversedParts.join('');
+  return text || '';
 }
 
 function addLogo(doc: InstanceType<typeof PDFDocument>): void {
