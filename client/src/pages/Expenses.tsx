@@ -70,6 +70,95 @@ export default function Expenses() {
   const totalConsumed = filteredExpenses.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0);
   const balance = totalAllocated - totalConsumed;
 
+  const handlePrintTransactionReceipt = (expense: any) => {
+    const isArabic = i18n.language === 'ar';
+    const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    
+    const isDist = expense.description.includes("distribution_for");
+    const desc = isDist ? 
+      `${t("distribution_for")} ${t(expense.walletType === "رعاية الوقف" ? "waqf_care" : expense.walletType === "وقف المسجد الإسلامي" ? "islamic_mosque_waqf" : "elobied_mosque_waqf")} ${t("month_of")} ${t(expense.month?.toLowerCase() || "")} ${expense.year}` : 
+      expense.description;
+    
+    const walletName = wallets.find(w => w.id === expense.walletType)?.name || expense.walletType;
+    const transactionType = expense.status === 'allocated' ? t("topup") : t("expense");
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>${t("wallet_receipt")}</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+            body { 
+              font-family: ${isArabic ? "'Cairo', sans-serif" : "sans-serif"}; 
+              padding: 40px; 
+              direction: ${isArabic ? 'rtl' : 'ltr'}; 
+              text-align: ${isArabic ? 'right' : 'left'};
+              max-width: 600px;
+              margin: 0 auto;
+              border: 2px solid #333;
+            }
+            .header { text-align: center; border-bottom: 2px solid #333; margin-bottom: 30px; padding-bottom: 20px; }
+            .receipt-row { display: flex; justify-content: space-between; margin-bottom: 15px; border-bottom: 1px dashed #ccc; padding-bottom: 5px; }
+            .label { font-weight: bold; }
+            .footer { margin-top: 50px; display: flex; justify-content: space-between; }
+            .sig-box { border-top: 1px solid #333; width: 200px; text-align: center; padding-top: 10px; }
+            .amount-container { 
+              margin: 20px 0; 
+              background: ${expense.status === 'allocated' ? '#d1fae5' : '#fee2e2'}; 
+              padding: 15px;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              gap: 20px;
+              font-size: 1.5em;
+              font-weight: bold;
+              color: ${expense.status === 'allocated' ? '#059669' : '#dc2626'};
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <img src="${waqfLogo}" alt="Logo" style="height: 60px; margin: 0 auto 10px auto; display: block;" />
+            <h1>${t("app_title")}</h1>
+            <h2>${t("wallet_receipt")}</h2>
+          </div>
+          <div class="receipt-row">
+            <span class="label">${t("receipt_no")}:</span>
+            <span>#WLT-${expense.id}</span>
+          </div>
+          <div class="receipt-row">
+            <span class="label">${t("date")}:</span>
+            <span>${format(new Date(expense.createdAt!), 'dd/MM/yyyy')}</span>
+          </div>
+          <div class="receipt-row">
+            <span class="label">${t("wallet")}:</span>
+            <span>${walletName}</span>
+          </div>
+          <div class="receipt-row">
+            <span class="label">${t("transaction_type")}:</span>
+            <span>${transactionType}</span>
+          </div>
+          <div class="receipt-row">
+            <span class="label">${t("description")}:</span>
+            <span>${desc}</span>
+          </div>
+          <div class="amount-container">
+            <span>${t("amount")}:</span>
+            <span>${expense.status === 'allocated' ? '+' : '-'}${Number(expense.amount).toLocaleString()}</span>
+          </div>
+          <div class="footer">
+            <div class="sig-box">${t("collector_signature")}</div>
+          </div>
+          <p style="text-align: center; font-size: 0.8em; color: #666; margin-top: 40px;">${t("printed_on")}: ${timestamp}</p>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    setTimeout(() => printWindow.print(), 500);
+  };
+
   const handlePrintStatement = () => {
     const isArabic = i18n.language === 'ar';
     const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
@@ -129,7 +218,7 @@ export default function Expenses() {
       <div className="space-y-8">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold font-display text-foreground">{t("expense_wallet")}</h1>
+            <h1 className="text-3xl font-bold font-display text-foreground">{t("wallets")}</h1>
             <div className="flex flex-wrap gap-2 mt-4">
               {wallets.map(w => (
                 <Button 
@@ -142,13 +231,13 @@ export default function Expenses() {
                   {w.name}
                 </Button>
               ))}
-              <Button variant="ghost" size="sm" onClick={() => setIsWalletOpen(true)} className="border-dashed border-2"><Plus className="h-4 w-4 mr-1" /> {t("add_wallet")}</Button>
+              <Button variant="ghost" size="sm" onClick={() => setIsWalletOpen(true)} className="border-dashed border-2" data-testid="button-add-wallet"><Plus className="h-4 w-4 mr-1" /> {t("add_wallet")}</Button>
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="lg" onClick={handlePrintStatement}><Printer className="mr-2 h-4 w-4" /> {t("print_statement")}</Button>
+            <Button variant="outline" size="lg" onClick={handlePrintStatement} data-testid="button-print-statement"><Printer className="mr-2 h-4 w-4" /> {t("print_statement")}</Button>
             <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-              <DialogTrigger asChild><Button size="lg"><Plus className="mr-2 h-4 w-4" /> {t("add_record")}</Button></DialogTrigger>
+              <DialogTrigger asChild><Button size="lg" data-testid="button-add-record"><Plus className="mr-2 h-4 w-4" /> {t("add_record")}</Button></DialogTrigger>
               <DialogContent><ExpenseForm onSuccess={() => setIsAddOpen(false)} defaultWallet={selectedWallet} currentBalance={balance} customWallets={customWallets} /></DialogContent>
             </Dialog>
           </div>
@@ -207,8 +296,11 @@ export default function Expenses() {
                        <p className="text-xs text-muted-foreground">{format(new Date(expense.createdAt!), 'MMM d, yyyy')}</p>
                      </div>
                    </div>
-                   <div className="flex items-center gap-4">
+                   <div className="flex items-center gap-2">
                      <span className={`font-bold ${expense.status === 'allocated' ? 'text-emerald-600' : 'text-rose-600'}`}>{expense.status === 'allocated' ? '+' : '-'}{Number(expense.amount).toLocaleString()}</span>
+                     <Button variant="ghost" size="icon" onClick={() => handlePrintTransactionReceipt(expense)} data-testid={`button-print-wallet-${expense.id}`}>
+                       <Printer size={16} />
+                     </Button>
                      {expense.walletType === "general" || !isWaqfWallet ? (
                        <DeleteExpenseButton id={expense.id} />
                      ) : (
@@ -233,7 +325,7 @@ export default function Expenses() {
               <Button className="w-full" onClick={() => {
                 const name = (document.getElementById('new-wallet-name') as HTMLInputElement).value;
                 if(name) createWalletMutation.mutate(name, { onSuccess: () => { setIsWalletOpen(false); queryClient.invalidateQueries({ queryKey: ["/api/wallets"] }); } });
-              }} disabled={createWalletMutation.isPending}>{t("create_wallet")}</Button>
+              }} disabled={createWalletMutation.isPending} data-testid="button-create-wallet">{t("create_wallet")}</Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -312,6 +404,6 @@ function ExpenseForm({ onSuccess, defaultWallet, currentBalance, customWallets }
 function DeleteExpenseButton({ id }: { id: number }) {
   const { mutate, isPending } = useDeleteExpense();
   return (
-    <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" disabled={isPending} onClick={() => mutate(id)}><Trash2 size={16} /></Button>
+    <Button variant="ghost" size="icon" disabled={isPending} onClick={() => mutate(id)} data-testid={`button-delete-expense-${id}`}><Trash2 size={16} /></Button>
   );
 }

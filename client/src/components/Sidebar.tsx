@@ -43,7 +43,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
     { icon: FileText, label: t("annual_reports"), href: "/annual", roles: ["viewer", "owner", "admin"] },
     { icon: FileText, label: t("payments"), href: "/payments", roles: ["collector", "viewer", "owner", "admin"] },
     { icon: Store, label: t("stores"), href: "/stores", roles: ["owner", "admin"] },
-    { icon: Wallet, label: t("expenses"), href: "/expenses", roles: ["owner", "admin"] },
+    { icon: Wallet, label: t("wallets"), href: "/expenses", roles: ["owner", "admin"] },
     { icon: PieChart, label: t("distribution"), href: "/distribution", roles: ["owner", "admin"] },
     { icon: Users, label: t("user_management"), href: "/users", roles: ["admin"] },
     { icon: Settings, label: t("settings"), href: "/settings", roles: ["collector", "viewer", "owner", "admin"] },
