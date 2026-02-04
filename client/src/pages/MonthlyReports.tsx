@@ -44,8 +44,9 @@ export default function MonthlyReports() {
   const totalRemaining = Math.max(0, totalExpected - totalCollected);
   const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
 
-  const handlePrint = () => {
-    window.print();
+  const handleExportPDF = () => {
+    const url = `/api/reports/monthly/pdf?month=${encodeURIComponent(month)}&year=${encodeURIComponent(year)}&lang=${i18n.language}`;
+    window.open(url, '_blank');
   };
 
   const handleExportCSV = () => {
@@ -117,7 +118,7 @@ export default function MonthlyReports() {
             <Button variant="outline" onClick={handleExportCSV} data-testid="button-export-monthly-report">
               <FileSpreadsheet className="mr-2 h-4 w-4" /> {t("export_csv")}
             </Button>
-            <Button variant="outline" onClick={handlePrint}>
+            <Button variant="outline" onClick={handleExportPDF} data-testid="button-export-pdf-monthly">
               <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
             </Button>
           </div>

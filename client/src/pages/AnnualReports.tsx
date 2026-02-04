@@ -61,8 +61,9 @@ export default function AnnualReports() {
     };
   });
 
-  const handlePrint = () => {
-    window.print();
+  const handleExportPDF = () => {
+    const url = `/api/reports/annual/pdf?year=${encodeURIComponent(year)}&lang=${i18n.language}`;
+    window.open(url, '_blank');
   };
 
   return (
@@ -83,7 +84,7 @@ export default function AnnualReports() {
                     ))}
                   </SelectContent>
                 </Select>
-                <Button variant="outline" onClick={handlePrint}>
+                <Button variant="outline" onClick={handleExportPDF} data-testid="button-export-pdf-annual">
                   <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
                 </Button>
               </div>

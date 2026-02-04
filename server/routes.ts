@@ -8,6 +8,7 @@ import { z } from "zod";
 import { db } from "./db";
 import { eq, sql, and, desc } from "drizzle-orm";
 import { stores, payments } from "@shared/schema";
+import { generateMonthlyReportPDF, generateAnnualReportPDF } from "./pdfGenerator";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -227,6 +228,255 @@ export async function registerRoutes(
 
     const stats = await storage.getDashboardStats();
     res.json(stats);
+  });
+
+  // PDF Report Generation
+  app.get("/api/reports/monthly/pdf", isAuthenticated, canView, async (req, res) => {
+    try {
+      const month = req.query.month as string || new Date().toLocaleString('en-US', { month: 'long' });
+      const year = req.query.year as string || new Date().getFullYear().toString();
+      const lang = req.query.lang as string || 'en';
+
+      const allStores = await storage.getStores();
+      const activeStores = allStores.filter(s => s.isActive);
+      const allPayments = await storage.getPayments({ month, year: Number(year) });
+
+      const storePaymentAggregation = new Map<number, { totalPaid: number, methods: Set<string>, lastRentAtTime?: string }>();
+      allPayments.forEach(p => {
+        const current = storePaymentAggregation.get(p.storeId) || { totalPaid: 0, methods: new Set<string>() };
+        current.totalPaid += Number(p.amount);
+        current.methods.add(p.paymentMethod);
+        if (p.rentAtTime) current.lastRentAtTime = p.rentAtTime;
+        storePaymentAggregation.set(p.storeId, current);
+      });
+
+      const totalCollected = allPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+      const totalExpected = activeStores.reduce((sum, s) => sum + Number(s.monthlyRent), 0);
+      const totalRemaining = Math.max(0, totalExpected - totalCollected);
+      const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
+
+      const t = (key: string) => {
+        const translations: Record<string, Record<string, string>> = {
+          en: {
+            app_title: "Swaar Al-Dhahab Waqf Management - El-Obeid",
+            monthly_report: "Monthly Report",
+            printed_on: "Printed on",
+            stores: "Store",
+            tenant: "Tenant",
+            expected_rent: "Expected",
+            paid_amount: "Paid",
+            remaining_amount: "Remaining",
+            status: "Status",
+            method: "Method",
+            total_collected: "Total Collected",
+            total_remaining: "Total Remaining",
+            expected_revenue: "Expected Revenue",
+            collection_rate: "Collection Rate",
+            paid: "Paid",
+            partial: "Partial",
+            unpaid: "Unpaid",
+            cash: "Cash",
+            bank_transfer: "Bank Transfer",
+            check: "Check"
+          },
+          ar: {
+            app_title: "إدارة أوقاف سوار الذهب بالأبيض",
+            monthly_report: "التقرير الشهري",
+            printed_on: "تاريخ الطباعة",
+            stores: "المتجر",
+            tenant: "المستأجر",
+            expected_rent: "المتوقع",
+            paid_amount: "المدفوع",
+            remaining_amount: "المتبقي",
+            status: "الحالة",
+            method: "الطريقة",
+            total_collected: "إجمالي التحصيل",
+            total_remaining: "إجمالي المتبقي",
+            expected_revenue: "الإيراد المتوقع",
+            collection_rate: "نسبة التحصيل",
+            paid: "مدفوع",
+            partial: "جزئي",
+            unpaid: "غير مدفوع",
+            cash: "نقداً",
+            bank_transfer: "تحويل بنكي",
+            check: "شيك"
+          }
+        };
+        return translations[lang]?.[key] || translations.en[key] || key;
+      };
+
+      const monthTranslations: Record<string, Record<string, string>> = {
+        en: { January: 'January', February: 'February', March: 'March', April: 'April', May: 'May', June: 'June', July: 'July', August: 'August', September: 'September', October: 'October', November: 'November', December: 'December' },
+        ar: { January: 'يناير', February: 'فبراير', March: 'مارس', April: 'أبريل', May: 'مايو', June: 'يونيو', July: 'يوليو', August: 'أغسطس', September: 'سبتمبر', October: 'أكتوبر', November: 'نوفمبر', December: 'ديسمبر' }
+      };
+
+      const storesData = activeStores.map(store => {
+        const aggregation = storePaymentAggregation.get(store.id);
+        const isPaid = !!aggregation;
+        const paidAmount = aggregation?.totalPaid || 0;
+        const expectedAmount = aggregation?.lastRentAtTime ? Number(aggregation.lastRentAtTime) : Number(store.monthlyRent);
+        const remainingAmount = Math.max(0, expectedAmount - paidAmount);
+        const isPartial = isPaid && paidAmount < expectedAmount;
+        const status = isPaid ? (isPartial ? t("partial") : t("paid")) : t("unpaid");
+        const methods = isPaid ? Array.from(aggregation!.methods).map(m => t(m.toLowerCase().replace(/\s+/g, "_"))).join(', ') : "-";
+
+        return {
+          name: store.name,
+          tenantName: store.tenantName,
+          expectedRent: expectedAmount,
+          paidAmount: isPaid ? paidAmount : 0,
+          remainingAmount,
+          status,
+          paymentMethod: methods
+        };
+      });
+
+      const doc = generateMonthlyReportPDF({
+        month: monthTranslations[lang]?.[month] || month,
+        year,
+        appTitle: t("app_title"),
+        reportTitle: t("monthly_report"),
+        printedOn: `${t("printed_on")}: ${new Date().toLocaleString(lang === 'ar' ? 'ar-SD' : 'en-US')}`,
+        totalCollected,
+        totalExpected,
+        totalRemaining,
+        collectionRate,
+        stores: storesData,
+        labels: {
+          stores: t("stores"),
+          tenant: t("tenant"),
+          expectedRent: t("expected_rent"),
+          paidAmount: t("paid_amount"),
+          remainingAmount: t("remaining_amount"),
+          status: t("status"),
+          method: t("method"),
+          totalCollected: t("total_collected"),
+          totalRemaining: t("total_remaining"),
+          expectedRevenue: t("expected_revenue"),
+          collectionRate: t("collection_rate")
+        }
+      });
+
+      const filename = `monthly_report_${month}_${year}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (err) {
+      console.error("Error generating monthly PDF:", err);
+      res.status(500).json({ message: "Failed to generate PDF" });
+    }
+  });
+
+  app.get("/api/reports/annual/pdf", isAuthenticated, canView, async (req, res) => {
+    try {
+      const year = req.query.year as string || new Date().getFullYear().toString();
+      const lang = req.query.lang as string || 'en';
+
+      const allStores = await storage.getStores();
+      const activeStores = allStores.filter(s => s.isActive);
+      const allPayments = await storage.getPayments({ year: Number(year) });
+
+      const grandTotal = allPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+      const averageMonthly = grandTotal / 12;
+
+      const t = (key: string) => {
+        const translations: Record<string, Record<string, string>> = {
+          en: {
+            app_title: "Swaar Al-Dhahab Waqf Management - El-Obeid",
+            annual_report: "Annual Report",
+            printed_on: "Printed on",
+            store_id: "Store ID",
+            store_name: "Store Name",
+            tenant_name: "Tenant Name",
+            months_count: "Months",
+            annual_rent: "Annual Rent",
+            paid_amount: "Paid",
+            remaining_amount: "Remaining",
+            status: "Status",
+            total_annual_collection: "Total Annual Collection",
+            average_monthly: "Average Monthly",
+            across_all_months: "Across all 12 months",
+            paid: "Paid",
+            partial: "Partial",
+            unpaid: "Unpaid"
+          },
+          ar: {
+            app_title: "إدارة أوقاف سوار الذهب بالأبيض",
+            annual_report: "التقرير السنوي",
+            printed_on: "تاريخ الطباعة",
+            store_id: "رقم المتجر",
+            store_name: "اسم المتجر",
+            tenant_name: "اسم المستأجر",
+            months_count: "الأشهر",
+            annual_rent: "الإيجار السنوي",
+            paid_amount: "المدفوع",
+            remaining_amount: "المتبقي",
+            status: "الحالة",
+            total_annual_collection: "إجمالي التحصيل السنوي",
+            average_monthly: "المتوسط الشهري",
+            across_all_months: "عبر 12 شهراً",
+            paid: "مدفوع",
+            partial: "جزئي",
+            unpaid: "غير مدفوع"
+          }
+        };
+        return translations[lang]?.[key] || translations.en[key] || key;
+      };
+
+      const storesData = activeStores.map(store => {
+        const storePayments = allPayments.filter(p => p.storeId === store.id);
+        const paid = storePayments.reduce((sum, p) => sum + Number(p.amount), 0);
+        const annualRent = Number(store.monthlyRent) * 12;
+        const remaining = Math.max(0, annualRent - paid);
+        
+        let status = t("unpaid");
+        if (paid >= annualRent) status = t("paid");
+        else if (paid > 0) status = t("partial");
+
+        return {
+          storeId: store.storeId,
+          name: store.name,
+          tenantName: store.tenantName,
+          annualRent,
+          paidAmount: paid,
+          remainingAmount: remaining,
+          status
+        };
+      });
+
+      const doc = generateAnnualReportPDF({
+        year,
+        appTitle: t("app_title"),
+        reportTitle: t("annual_report"),
+        printedOn: `${t("printed_on")}: ${new Date().toLocaleString(lang === 'ar' ? 'ar-SD' : 'en-US')}`,
+        grandTotal,
+        averageMonthly,
+        stores: storesData,
+        labels: {
+          storeId: t("store_id"),
+          storeName: t("store_name"),
+          tenantName: t("tenant_name"),
+          monthsCount: t("months_count"),
+          annualRent: t("annual_rent"),
+          paidAmount: t("paid_amount"),
+          remainingAmount: t("remaining_amount"),
+          status: t("status"),
+          totalAnnualCollection: t("total_annual_collection"),
+          averageMonthly: t("average_monthly"),
+          acrossAllMonths: t("across_all_months")
+        }
+      });
+
+      const filename = `annual_report_${year}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (err) {
+      console.error("Error generating annual PDF:", err);
+      res.status(500).json({ message: "Failed to generate PDF" });
+    }
   });
 
   // Admin: Clear all data (payments, expenses, distributions, stores, shareholders)
