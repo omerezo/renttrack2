@@ -216,6 +216,10 @@ export default function Payments() {
             <span>${store?.name || '-'}</span>
           </div>
           <div class="receipt-row">
+            <span class="label">${t("store_id")}:</span>
+            <span>${store?.storeId || '-'}</span>
+          </div>
+          <div class="receipt-row">
             <span class="label">${t("period")}:</span>
             <span>${t(payment.month.toLowerCase())} ${payment.year}</span>
           </div>
