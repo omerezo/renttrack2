@@ -28,9 +28,9 @@ export default function Expenses() {
 
   const queryClient = useQueryClient();
 
-  const { data: customWallets } = useQuery({
+  const { data: customWallets, isLoading: isLoadingWallets } = useQuery({
     queryKey: ["/api/wallets"],
-    initialData: []
+    staleTime: 0,
   });
 
   const createWalletMutation = useMutation({
@@ -231,6 +231,7 @@ export default function Expenses() {
                   {w.name}
                 </Button>
               ))}
+              {isLoadingWallets && <Loader2 className="h-4 w-4 animate-spin" data-testid="loader-wallets" />}
               <Button variant="ghost" size="sm" onClick={() => setIsWalletOpen(true)} className="border-dashed border-2" data-testid="button-add-wallet"><Plus className="h-4 w-4 mr-1" /> {t("add_wallet")}</Button>
             </div>
           </div>
@@ -238,7 +239,7 @@ export default function Expenses() {
             <Button variant="outline" size="lg" onClick={handlePrintStatement} data-testid="button-print-statement"><Printer className="mr-2 h-4 w-4" /> {t("print_statement")}</Button>
             <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
               <DialogTrigger asChild><Button size="lg" data-testid="button-add-record"><Plus className="mr-2 h-4 w-4" /> {t("add_record")}</Button></DialogTrigger>
-              <DialogContent><ExpenseForm onSuccess={() => setIsAddOpen(false)} defaultWallet={selectedWallet} currentBalance={balance} customWallets={customWallets} /></DialogContent>
+              <DialogContent><ExpenseForm onSuccess={() => setIsAddOpen(false)} defaultWallet={selectedWallet} currentBalance={balance} customWallets={Array.isArray(customWallets) ? customWallets : []} /></DialogContent>
             </Dialog>
           </div>
         </div>
