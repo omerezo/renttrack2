@@ -18,7 +18,6 @@ import { insertExpenseSchema, type InsertExpense } from "@shared/schema";
 import { useCreateExpense } from "@/hooks/use-expenses";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { z } from "zod";
 
 interface LedgerEntry {
   id: string;
@@ -67,11 +66,6 @@ export default function Ledger() {
     staleTime: 0,
   });
 
-  const { data: customWallets } = useQuery({
-    queryKey: ["/api/wallets"],
-    staleTime: 0,
-  });
-
   const summary = ledgerData?.summary || { totalIncome: 0, totalExpenses: 0, availableCredit: 0, transactionCount: 0 };
   const entries = ledgerData?.entries || [];
 
@@ -83,7 +77,6 @@ export default function Ledger() {
   const handleExpenseAdded = () => {
     setIsAddExpenseOpen(false);
     queryClient.invalidateQueries({ queryKey: ["/api/ledger"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
   };
 
   return (
@@ -128,10 +121,7 @@ export default function Ledger() {
                 <DialogHeader>
                   <DialogTitle className="font-arabic">{t("add_expense")}</DialogTitle>
                 </DialogHeader>
-                <LedgerExpenseForm
-                  onSuccess={handleExpenseAdded}
-                  customWallets={Array.isArray(customWallets) ? customWallets : []}
-                />
+                <LedgerExpenseForm onSuccess={handleExpenseAdded} />
               </DialogContent>
             </Dialog>
 
@@ -255,20 +245,20 @@ export default function Ledger() {
   );
 }
 
-function LedgerExpenseForm({ onSuccess, customWallets }: { onSuccess: () => void, customWallets: any[] }) {
+function LedgerExpenseForm({ onSuccess }: { onSuccess: () => void }) {
   const { t } = useTranslation();
   const { mutate, isPending } = useCreateExpense();
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const form = useForm<InsertExpense & { walletType: string }>({
-    resolver: zodResolver(insertExpenseSchema.extend({ walletType: z.string() })),
+  const form = useForm<InsertExpense>({
+    resolver: zodResolver(insertExpenseSchema),
     defaultValues: {
       userId: user?.id || "",
       amount: "",
       description: "",
       status: "consumed",
-      walletType: "general",
+      walletType: "operational",
       month: new Date().toLocaleString('en-US', { month: 'long' }),
       year: new Date().getFullYear(),
     },
@@ -277,7 +267,7 @@ function LedgerExpenseForm({ onSuccess, customWallets }: { onSuccess: () => void
   const onSubmit = (data: any) => {
     if (!user?.id) return;
     mutate(
-      { ...data, userId: user.id, amount: data.amount.toString() },
+      { ...data, userId: user.id, amount: data.amount.toString(), walletType: "operational" },
       {
         onSuccess: () => {
           toast({ title: t("success"), description: t("expense_recorded") });
@@ -297,32 +287,13 @@ function LedgerExpenseForm({ onSuccess, customWallets }: { onSuccess: () => void
             <FormMessage />
           </FormItem>
         )} />
-        <div className="grid grid-cols-2 gap-4">
-          <FormField control={form.control} name="amount" render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("amount")}</FormLabel>
-              <FormControl><Input type="number" {...field} data-testid="input-expense-amount" /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-          <FormField control={form.control} name="walletType" render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("wallet")}</FormLabel>
-              <FormControl>
-                <select {...field} className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-arabic" data-testid="select-expense-wallet">
-                  <option value="general">{t("general_wallet")}</option>
-                  <option value="رعاية الوقف">{t("waqf_care")}</option>
-                  <option value="وقف مسجد الأبيض">{t("elobied_mosque_waqf")}</option>
-                  <option value="وقف المسجد الإسلامي">{t("islamic_mosque_waqf")}</option>
-                  {Array.isArray(customWallets) && customWallets.map((w: any) => (
-                    <option key={w.id} value={w.name}>{w.name}</option>
-                  ))}
-                </select>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-        </div>
+        <FormField control={form.control} name="amount" render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("amount")}</FormLabel>
+            <FormControl><Input type="number" {...field} data-testid="input-expense-amount" /></FormControl>
+            <FormMessage />
+          </FormItem>
+        )} />
         <Button type="submit" className="w-full" disabled={isPending} data-testid="button-submit-expense">
           {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {t("save_record")}
         </Button>

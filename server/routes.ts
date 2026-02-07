@@ -528,7 +528,13 @@ export async function registerRoutes(
           ? allExpenses.filter(e => e.year === Number(yearFilter) || (!e.year && new Date(e.createdAt!).getFullYear() === Number(yearFilter)))
           : allExpenses;
 
-        filteredExpenses.forEach(e => {
+        const mainSystemExpenses = filteredExpenses.filter(e => {
+          const isDistribution = e.description.startsWith('distribution_for ');
+          const isOperational = e.walletType === 'operational';
+          return isDistribution || isOperational;
+        });
+
+        mainSystemExpenses.forEach(e => {
           let description = e.description;
           if (description.startsWith('distribution_for ')) {
             const walletName = description.replace('distribution_for ', '').split(' for ')[0];
@@ -610,7 +616,13 @@ export async function registerRoutes(
           ? allExpenses.filter(e => e.year === Number(yearFilter) || (!e.year && new Date(e.createdAt!).getFullYear() === Number(yearFilter)))
           : allExpenses;
 
-        filteredExpenses.forEach(e => {
+        const mainSystemExpenses = filteredExpenses.filter(e => {
+          const isDistribution = e.description.startsWith('distribution_for ');
+          const isOperational = e.walletType === 'operational';
+          return isDistribution || isOperational;
+        });
+
+        mainSystemExpenses.forEach(e => {
           let description = e.description;
           if (description.startsWith('distribution_for ')) {
             const walletName = description.replace('distribution_for ', '').split(' for ')[0];
