@@ -501,6 +501,7 @@ export async function registerRoutes(
         store?: string;
         month?: string;
         year?: number;
+        walletType?: string;
       };
 
       const entries: LedgerEntry[] = [];
@@ -528,15 +529,22 @@ export async function registerRoutes(
           : allExpenses;
 
         filteredExpenses.forEach(e => {
+          let description = e.description;
+          if (description.startsWith('distribution_for ')) {
+            const walletName = description.replace('distribution_for ', '').split(' for ')[0];
+            const periodPart = description.split(' for ').slice(1).join(' for ');
+            description = `${walletName}${periodPart ? ` - ${periodPart}` : ''}`;
+          }
           entries.push({
             id: `e-${e.id}`,
             date: e.date ? new Date(e.date).toISOString() : (e.createdAt ? new Date(e.createdAt).toISOString() : new Date().toISOString()),
             type: 'expense',
-            description: e.description,
+            description,
             amountIn: 0,
             amountOut: Number(e.amount),
             month: e.month || undefined,
             year: e.year || undefined,
+            walletType: e.walletType || undefined,
           });
         });
       }
@@ -603,10 +611,16 @@ export async function registerRoutes(
           : allExpenses;
 
         filteredExpenses.forEach(e => {
+          let description = e.description;
+          if (description.startsWith('distribution_for ')) {
+            const walletName = description.replace('distribution_for ', '').split(' for ')[0];
+            const periodPart = description.split(' for ').slice(1).join(' for ');
+            description = `${walletName}${periodPart ? ` - ${periodPart}` : ''}`;
+          }
           entries.push({
             date: e.date ? new Date(e.date).toISOString() : (e.createdAt ? new Date(e.createdAt).toISOString() : new Date().toISOString()),
             type: 'expense',
-            description: e.description,
+            description,
             amountIn: 0,
             amountOut: Number(e.amount),
             runningBalance: 0,

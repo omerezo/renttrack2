@@ -1,14 +1,24 @@
 import { Layout } from "@/components/Layout";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Download, TrendingUp, TrendingDown, DollarSign, FileText, Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Download, TrendingUp, TrendingDown, DollarSign, FileText, Loader2, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertExpenseSchema, type InsertExpense } from "@shared/schema";
+import { useCreateExpense } from "@/hooks/use-expenses";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
 
 interface LedgerEntry {
   id: string;
@@ -21,6 +31,7 @@ interface LedgerEntry {
   store?: string;
   month?: string;
   year?: number;
+  walletType?: string;
 }
 
 interface LedgerResponse {
@@ -38,6 +49,8 @@ export default function Ledger() {
   const currentYear = new Date().getFullYear();
   const [yearFilter, setYearFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+  const queryClient = useQueryClient();
 
   const years = Array.from({ length: 5 }, (_, i) => (currentYear - 2 + i).toString());
 
@@ -54,12 +67,23 @@ export default function Ledger() {
     staleTime: 0,
   });
 
+  const { data: customWallets } = useQuery({
+    queryKey: ["/api/wallets"],
+    staleTime: 0,
+  });
+
   const summary = ledgerData?.summary || { totalIncome: 0, totalExpenses: 0, availableCredit: 0, transactionCount: 0 };
   const entries = ledgerData?.entries || [];
 
   const handleExportPDF = () => {
     const url = `/api/reports/ledger/pdf?year=${encodeURIComponent(yearFilter)}&type=${encodeURIComponent(typeFilter)}&lang=${i18n.language}`;
     window.open(url, '_blank');
+  };
+
+  const handleExpenseAdded = () => {
+    setIsAddExpenseOpen(false);
+    queryClient.invalidateQueries({ queryKey: ["/api/ledger"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
   };
 
   return (
@@ -93,6 +117,23 @@ export default function Ledger() {
                 <SelectItem value="expense">{t("expenses")}</SelectItem>
               </SelectContent>
             </Select>
+
+            <Dialog open={isAddExpenseOpen} onOpenChange={setIsAddExpenseOpen}>
+              <DialogTrigger asChild>
+                <Button data-testid="button-add-expense">
+                  <Plus className="mr-2 h-4 w-4" /> {t("add_expense")}
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle className="font-arabic">{t("add_expense")}</DialogTitle>
+                </DialogHeader>
+                <LedgerExpenseForm
+                  onSuccess={handleExpenseAdded}
+                  customWallets={Array.isArray(customWallets) ? customWallets : []}
+                />
+              </DialogContent>
+            </Dialog>
 
             <Button variant="outline" onClick={handleExportPDF} data-testid="button-export-ledger-pdf">
               <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
@@ -211,5 +252,81 @@ export default function Ledger() {
         </Card>
       </div>
     </Layout>
+  );
+}
+
+function LedgerExpenseForm({ onSuccess, customWallets }: { onSuccess: () => void, customWallets: any[] }) {
+  const { t } = useTranslation();
+  const { mutate, isPending } = useCreateExpense();
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const form = useForm<InsertExpense & { walletType: string }>({
+    resolver: zodResolver(insertExpenseSchema.extend({ walletType: z.string() })),
+    defaultValues: {
+      userId: user?.id || "",
+      amount: "",
+      description: "",
+      status: "consumed",
+      walletType: "general",
+      month: new Date().toLocaleString('en-US', { month: 'long' }),
+      year: new Date().getFullYear(),
+    },
+  });
+
+  const onSubmit = (data: any) => {
+    if (!user?.id) return;
+    mutate(
+      { ...data, userId: user.id, amount: data.amount.toString() },
+      {
+        onSuccess: () => {
+          toast({ title: t("success"), description: t("expense_recorded") });
+          onSuccess();
+        },
+      }
+    );
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField control={form.control} name="description" render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("description")}</FormLabel>
+            <FormControl><Input {...field} className="font-arabic" data-testid="input-expense-description" /></FormControl>
+            <FormMessage />
+          </FormItem>
+        )} />
+        <div className="grid grid-cols-2 gap-4">
+          <FormField control={form.control} name="amount" render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t("amount")}</FormLabel>
+              <FormControl><Input type="number" {...field} data-testid="input-expense-amount" /></FormControl>
+              <FormMessage />
+            </FormItem>
+          )} />
+          <FormField control={form.control} name="walletType" render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t("wallet")}</FormLabel>
+              <FormControl>
+                <select {...field} className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-arabic" data-testid="select-expense-wallet">
+                  <option value="general">{t("general_wallet")}</option>
+                  <option value="رعاية الوقف">{t("waqf_care")}</option>
+                  <option value="وقف مسجد الأبيض">{t("elobied_mosque_waqf")}</option>
+                  <option value="وقف المسجد الإسلامي">{t("islamic_mosque_waqf")}</option>
+                  {Array.isArray(customWallets) && customWallets.map((w: any) => (
+                    <option key={w.id} value={w.name}>{w.name}</option>
+                  ))}
+                </select>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )} />
+        </div>
+        <Button type="submit" className="w-full" disabled={isPending} data-testid="button-submit-expense">
+          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {t("save_record")}
+        </Button>
+      </form>
+    </Form>
   );
 }

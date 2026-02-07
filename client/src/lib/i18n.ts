@@ -246,7 +246,9 @@ i18n
           "amount_out": "Expense",
           "running_balance": "Balance",
           "payment_type": "Payment",
-          "expense_type": "Expense"
+          "expense_type": "Expense",
+          "add_expense": "Add Expense",
+          "expense_recorded": "Expense recorded successfully"
         }
       },
       ar: {
@@ -484,7 +486,9 @@ i18n
           "amount_out": "المنصرف",
           "running_balance": "الرصيد",
           "payment_type": "دفعة إيجار",
-          "expense_type": "مصروف"
+          "expense_type": "مصروف",
+          "add_expense": "إضافة مصروف",
+          "expense_recorded": "تم تسجيل المصروف بنجاح"
         }
       }
     }
