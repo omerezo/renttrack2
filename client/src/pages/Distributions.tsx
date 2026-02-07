@@ -23,8 +23,9 @@ export default function Distributions() {
   const { mutate: createDistribution, isPending: saving } = useCreateDistribution();
   const { toast } = useToast();
   
-  const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
-  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const prevMonthDate = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
+  const [selectedMonth, setSelectedMonth] = useState<string>(prevMonthDate.toLocaleString('en-US', { month: 'long' }));
+  const [selectedYear, setSelectedYear] = useState<number>(prevMonthDate.getFullYear());
   const [manualAmount, setManualAmount] = useState<string>("");
   const [showCalculator, setShowCalculator] = useState(false);
   
