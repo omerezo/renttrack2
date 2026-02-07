@@ -188,6 +188,44 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deletePayment(id: number): Promise<void> {
+    const [payment] = await db.select().from(payments).where(eq(payments.id, id));
+    if (!payment) throw new Error("Payment not found");
+
+    const waqfWallets = [
+      { name: "رعاية الوقف", percentage: 5 },
+      { name: "وقف مسجد الأبيض", percentage: 14.8259375 },
+      { name: "وقف المسجد الإسلامي", percentage: 19.76791667 }
+    ];
+
+    for (const wallet of waqfWallets) {
+      const amountToSubtract = Number(payment.amount) * (wallet.percentage / 100);
+      if (amountToSubtract > 0) {
+        const [existingExpense] = await db
+          .select()
+          .from(expenses)
+          .where(
+            and(
+              eq(expenses.walletType, wallet.name),
+              eq(expenses.month, payment.month),
+              eq(expenses.year, payment.year),
+              sql`${expenses.description} LIKE 'distribution_for%'`
+            )
+          );
+
+        if (existingExpense) {
+          const newAmount = Number(existingExpense.amount) - amountToSubtract;
+          if (newAmount <= 0.01) {
+            await db.delete(expenses).where(eq(expenses.id, existingExpense.id));
+          } else {
+            await db
+              .update(expenses)
+              .set({ amount: newAmount.toFixed(2) })
+              .where(eq(expenses.id, existingExpense.id));
+          }
+        }
+      }
+    }
+
     await db.delete(payments).where(eq(payments.id, id));
   }
 
