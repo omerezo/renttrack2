@@ -33,7 +33,7 @@ import { PaymentForm } from "@/components/PaymentForm";
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 
 const months = [
   'January', 'February', 'March', 'April', 'May', 'June', 
@@ -58,20 +58,17 @@ export default function Dashboard() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  // Refetch when the component mounts or when redirected to it
+  const { data: chartData } = useQuery({
+    queryKey: ['/api/stats/chart', selectedYear],
+    queryFn: async () => {
+      const res = await fetch(`/api/stats/chart?year=${selectedYear}`, { credentials: 'include' });
+      return res.json();
+    }
+  });
+
   useEffect(() => {
     refetch();
   }, [refetch]);
-
-  // Mock data for the chart - in a real app this would come from the API stats
-  const chartData = [
-    { name: 'Jan', collected: 45000, target: 50000 },
-    { name: 'Feb', collected: 52000, target: 50000 },
-    { name: 'Mar', collected: 48000, target: 50000 },
-    { name: 'Apr', collected: 61000, target: 52000 },
-    { name: 'May', collected: 55000, target: 52000 },
-    { name: 'Jun', collected: 67000, target: 55000 },
-  ];
 
   return (
     <Layout>
@@ -161,40 +158,17 @@ export default function Dashboard() {
             <CardContent>
               <div className="h-[300px] w-full mt-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <BarChart data={(chartData || []).map((d: any) => ({ ...d, label: t(d.month?.toLowerCase() || d.name?.toLowerCase()) }))} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} dy={10} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#6b7280' }} dy={10} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
                     <Tooltip
                       cursor={{ fill: 'transparent' }}
                       contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                      formatter={(value: number, name: string) => [value.toLocaleString(), name === 'collected' ? t('collected_this_month') : t('expected_rent')]}
                     />
-                    <Bar dataKey="collected" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={32} />
-                    <Bar dataKey="target" fill="#e2e8f0" radius={[4, 4, 0, 0]} barSize={32} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Recent Payments Section */}
-          <Card className="lg:col-span-3 border-border/60 shadow-sm">
-            <CardHeader>
-              <CardTitle>{t("recent_payments")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[300px] w-full mt-4">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
-                    <Tooltip
-                      cursor={{ fill: 'transparent' }}
-                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                    />
-                    <Bar dataKey="collected" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={32} />
-                    <Bar dataKey="target" fill="#e2e8f0" radius={[4, 4, 0, 0]} barSize={32} />
+                    <Bar dataKey="collected" name={t("collected_this_month")} fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={24} />
+                    <Bar dataKey="target" name={t("expected_rent")} fill="#e2e8f0" radius={[4, 4, 0, 0]} barSize={24} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

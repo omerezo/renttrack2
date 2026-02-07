@@ -273,6 +273,7 @@ export default function Payments() {
             <TableHeader>
               <TableRow className="bg-muted/50">
                 <TableHead className="text-center font-bold">{t("date")}</TableHead>
+                <TableHead className="text-center font-bold">{t("store_id")}</TableHead>
                 <TableHead className="text-center font-bold">{t("store")}</TableHead>
                 <TableHead className="text-center font-bold">{t("tenant")}</TableHead>
                 <TableHead className="text-center font-bold">{t("period")}</TableHead>
@@ -284,15 +285,16 @@ export default function Payments() {
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8">{t("loading")}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-8">{t("loading")}</TableCell></TableRow>
               ) : filteredPayments.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">{t("no_records")}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">{t("no_records")}</TableCell></TableRow>
               ) : filteredPayments.map((payment) => {
                 const store = stores?.find(s => s.id === payment.storeId);
                 const paymentDate = payment.createdAt ? new Date(payment.createdAt) : new Date();
                 return (
                   <TableRow key={payment.id} className="hover:bg-muted/30 transition-colors">
                     <TableCell className="text-center">{format(paymentDate, 'dd/MM/yyyy')}</TableCell>
+                    <TableCell className="text-center">{store?.storeId}</TableCell>
                     <TableCell className="text-center font-medium">{store?.name}</TableCell>
                     <TableCell className="text-center">{store?.tenantName}</TableCell>
                     <TableCell className="text-center">{t(payment.month.toLowerCase())} {payment.year}</TableCell>

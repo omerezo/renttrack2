@@ -109,6 +109,7 @@ export default function MonthlyReports() {
       const methods = isPaid ? Array.from(aggregation!.methods).map(m => t(m.toLowerCase().replace(/\s+/g, "_"))).join(', ') : "-";
 
       return {
+        storeId: store.storeId,
         storeName: store.name,
         tenantName: store.tenantName,
         expectedRent: expectedAmount,
@@ -120,6 +121,7 @@ export default function MonthlyReports() {
     });
 
     const headers = [
+      { key: 'storeId', label: t('store_id') },
       { key: 'storeName', label: t('stores') },
       { key: 'tenantName', label: t('tenant') },
       { key: 'expectedRent', label: t('expected_rent') },
@@ -254,6 +256,7 @@ export default function MonthlyReports() {
           <Table className="print:text-sm">
             <TableHeader>
               <TableRow className="bg-muted/50 print:bg-gray-100">
+                <TableHead className="text-center print:text-black print:font-bold">{t("store_id")}</TableHead>
                 <TableHead className="text-center print:text-black print:font-bold">{t("stores")}</TableHead>
                 <TableHead className="text-center print:text-black print:font-bold">{t("tenant")}</TableHead>
                 <TableHead className="text-center print:text-black print:font-bold">{t("expected_rent")}</TableHead>
@@ -275,6 +278,7 @@ export default function MonthlyReports() {
 
                 return (
                   <TableRow key={store.id} className={cn(!isPaid ? "bg-red-50/30" : "", "print:bg-transparent")}>
+                    <TableCell className="text-center print:text-black">{store.storeId}</TableCell>
                     <TableCell className="text-center font-medium print:text-black">{store.name}</TableCell>
                     <TableCell className="text-center print:text-black">{store.tenantName}</TableCell>
                     <TableCell className="text-center print:text-black">{expectedAmount.toLocaleString()}</TableCell>

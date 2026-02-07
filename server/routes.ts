@@ -230,6 +230,38 @@ export async function registerRoutes(
     res.json(stats);
   });
 
+  app.get("/api/stats/chart", isAuthenticated, canView, async (req, res) => {
+    const year = req.query.year ? Number(req.query.year) : new Date().getFullYear();
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'];
+
+    const [expectedResult] = await db
+      .select({ total: sql<string>`sum(CAST(${stores.monthlyRent} AS NUMERIC))` })
+      .from(stores)
+      .where(eq(stores.isActive, true));
+    const expectedPerMonth = Number(expectedResult?.total || 0);
+
+    const collectedByMonth = await db
+      .select({
+        month: payments.month,
+        total: sql<string>`sum(CAST(${payments.amount} AS NUMERIC))`
+      })
+      .from(payments)
+      .where(eq(payments.year, year))
+      .groupBy(payments.month);
+
+    const collectedMap = new Map(collectedByMonth.map(r => [r.month, Number(r.total || 0)]));
+
+    const chartData = monthNames.map(m => ({
+      name: m.substring(0, 3),
+      month: m,
+      collected: collectedMap.get(m) || 0,
+      target: expectedPerMonth
+    }));
+
+    res.json(chartData);
+  });
+
   // PDF Report Generation
   app.get("/api/reports/monthly/pdf", isAuthenticated, canView, async (req, res) => {
     try {
