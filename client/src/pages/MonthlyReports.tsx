@@ -15,8 +15,9 @@ import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 
 export default function MonthlyReports() {
   const { t, i18n } = useTranslation();
-  const [month, setMonth] = useState<string>(new Date().toLocaleString('en-US', { month: 'long' }));
-  const [year, setYear] = useState<string>(new Date().getFullYear().toString());
+  const prevDate = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
+  const [month, setMonth] = useState<string>(prevDate.toLocaleString('en-US', { month: 'long' }));
+  const [year, setYear] = useState<string>(prevDate.getFullYear().toString());
   const [storeFilter, setStoreFilter] = useState<string>("all");
   const [tenantFilter, setTenantFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");

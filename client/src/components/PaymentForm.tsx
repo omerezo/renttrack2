@@ -44,8 +44,8 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
     resolver: zodResolver(insertPaymentSchema),
     defaultValues: {
       amount: "",
-      month: new Date().toLocaleString('en-US', { month: 'long' }),
-      year: new Date().getFullYear(),
+      month: new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleString('en-US', { month: 'long' }),
+      year: new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).getFullYear(),
       paymentMethod: "Cash",
       collectorId: user?.id || "",
       remarks: "",

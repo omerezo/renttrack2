@@ -42,11 +42,12 @@ const months = [
 
 export default function Dashboard() {
   const currentDate = new Date();
+  const prevDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
   const [selectedMonth, setSelectedMonth] = useState<string>(
-    currentDate.toLocaleString('en-US', { month: 'long' })
+    prevDate.toLocaleString('en-US', { month: 'long' })
   );
   const [selectedYear, setSelectedYear] = useState<string>(
-    currentDate.getFullYear().toString()
+    prevDate.getFullYear().toString()
   );
   
   const { data: stats, isLoading, refetch } = useDashboardStats({ 
