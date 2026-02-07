@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertPaymentSchema, type InsertPayment } from "@shared/schema";
-import { useCreatePayment } from "@/hooks/use-payments";
+import { useCreatePayment, usePayments } from "@/hooks/use-payments";
 import { useStores } from "@/hooks/use-stores";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -22,18 +22,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, UploadCloud } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Loader2, UploadCloud, AlertTriangle } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
   const { t } = useTranslation();
   const { mutate, isPending } = useCreatePayment();
   const { data: stores } = useStores();
+  const { data: payments } = usePayments();
   const { user } = useAuth();
   const { toast } = useToast();
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
+  const [pendingSubmitData, setPendingSubmitData] = useState<InsertPayment | null>(null);
 
   const months = [
     'January', 'February', 'March', 'April', 'May', 'June', 
@@ -52,7 +63,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
     },
   });
 
-  function onSubmit(data: InsertPayment) {
+  const submitPayment = useCallback((data: InsertPayment) => {
     if (!user?.id) return;
     
     mutate({
@@ -69,6 +80,34 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
         toast({ title: "Error", description: err.message, variant: "destructive" });
       }
     });
+  }, [user, mutate, receiptUrl, toast, onSuccess]);
+
+  function onSubmit(data: InsertPayment) {
+    if (!user?.id) return;
+
+    const existingPayment = payments?.find(
+      (p) => p.storeId === data.storeId && p.month === data.month && p.year === data.year
+    );
+
+    if (existingPayment) {
+      setPendingSubmitData(data);
+      setShowDuplicateDialog(true);
+    } else {
+      submitPayment(data);
+    }
+  }
+
+  function handleConfirmDuplicate() {
+    if (pendingSubmitData) {
+      submitPayment(pendingSubmitData);
+    }
+    setShowDuplicateDialog(false);
+    setPendingSubmitData(null);
+  }
+
+  function handleCancelDuplicate() {
+    setShowDuplicateDialog(false);
+    setPendingSubmitData(null);
   }
 
   return (
@@ -91,7 +130,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
                   defaultValue={field.value?.toString()}
                 >
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger data-testid="select-store">
                       <SelectValue placeholder={t("select_store")} />
                     </SelectTrigger>
                   </FormControl>
@@ -117,7 +156,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
                   <FormLabel>{t("month")}</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger><SelectValue placeholder={t("month")} /></SelectTrigger>
+                      <SelectTrigger data-testid="select-month"><SelectValue placeholder={t("month")} /></SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {months.map(m => (
@@ -135,7 +174,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t("year")}</FormLabel>
-                  <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
+                  <Input type="number" data-testid="input-year" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
                   <FormMessage />
                 </FormItem>
               )}
@@ -150,7 +189,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
                 <FormItem>
                   <FormLabel>{t("amount")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="0.00" {...field} />
+                    <Input placeholder="0.00" data-testid="input-amount" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -164,7 +203,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
                   <FormLabel>{t("payment_method")}</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger><SelectValue placeholder={t("payment_method")} /></SelectTrigger>
+                      <SelectTrigger data-testid="select-payment-method"><SelectValue placeholder={t("payment_method")} /></SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="Cash">{t("cash")}</SelectItem>
@@ -216,18 +255,43 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
               <FormItem>
                 <FormLabel>{t("remarks")}</FormLabel>
                 <FormControl>
-                  <Input {...field} value={field.value || ""} />
+                  <Input data-testid="input-remarks" {...field} value={field.value || ""} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          <Button type="submit" className="w-full" disabled={isPending}>
+          <Button type="submit" className="w-full" data-testid="button-submit-payment" disabled={isPending}>
             {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t("save_payment")}
           </Button>
         </form>
       </Form>
+
+      <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
+        <DialogContent className="sm:max-w-md" data-testid="dialog-duplicate-payment">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              {t("duplicate_payment_title")}
+            </DialogTitle>
+            <DialogDescription>
+              {pendingSubmitData && t("duplicate_payment_message", {
+                month: t(pendingSubmitData.month.toLowerCase()),
+                year: pendingSubmitData.year
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex gap-2 sm:gap-0">
+            <Button variant="outline" onClick={handleCancelDuplicate} data-testid="button-cancel-duplicate">
+              {t("cancel")}
+            </Button>
+            <Button variant="default" onClick={handleConfirmDuplicate} data-testid="button-confirm-duplicate">
+              {t("proceed")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
