@@ -13,6 +13,7 @@ import MonthlyReports from "@/pages/MonthlyReports";
 import AnnualReports from "@/pages/AnnualReports";
 import Payments from "@/pages/Payments";
 import Distributions from "@/pages/Distributions";
+import Ledger from "@/pages/Ledger";
 import UserManagement from "@/pages/UserManagement";
 import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
@@ -82,6 +83,9 @@ function Router() {
       </Route>
       <Route path="/payments">
         <ProtectedRoute><Payments /></ProtectedRoute>
+      </Route>
+      <Route path="/ledger">
+        <ProtectedRoute><Ledger /></ProtectedRoute>
       </Route>
       <Route path="/distribution">
         <ProtectedRoute><Distributions /></ProtectedRoute>

@@ -1,0 +1,215 @@
+import { Layout } from "@/components/Layout";
+import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Download, TrendingUp, TrendingDown, DollarSign, FileText, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface LedgerEntry {
+  id: string;
+  date: string;
+  type: 'payment' | 'expense';
+  description: string;
+  amountIn: number;
+  amountOut: number;
+  runningBalance: number;
+  store?: string;
+  month?: string;
+  year?: number;
+}
+
+interface LedgerResponse {
+  entries: LedgerEntry[];
+  summary: {
+    totalIncome: number;
+    totalExpenses: number;
+    availableCredit: number;
+    transactionCount: number;
+  };
+}
+
+export default function Ledger() {
+  const { t, i18n } = useTranslation();
+  const currentYear = new Date().getFullYear();
+  const [yearFilter, setYearFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+
+  const years = Array.from({ length: 5 }, (_, i) => (currentYear - 2 + i).toString());
+
+  const { data: ledgerData, isLoading } = useQuery<LedgerResponse>({
+    queryKey: ["/api/ledger", yearFilter, typeFilter],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (yearFilter !== 'all') params.set('year', yearFilter);
+      if (typeFilter !== 'all') params.set('type', typeFilter);
+      const res = await fetch(`/api/ledger?${params.toString()}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch ledger");
+      return res.json();
+    },
+    staleTime: 0,
+  });
+
+  const summary = ledgerData?.summary || { totalIncome: 0, totalExpenses: 0, availableCredit: 0, transactionCount: 0 };
+  const entries = ledgerData?.entries || [];
+
+  const handleExportPDF = () => {
+    const url = `/api/reports/ledger/pdf?year=${encodeURIComponent(yearFilter)}&type=${encodeURIComponent(typeFilter)}&lang=${i18n.language}`;
+    window.open(url, '_blank');
+  };
+
+  return (
+    <Layout>
+      <div className="space-y-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold font-display text-foreground" data-testid="text-ledger-title">{t("ledger")}</h1>
+            <p className="text-muted-foreground mt-1" data-testid="text-ledger-desc">{t("ledger_description")}</p>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <Select value={yearFilter} onValueChange={setYearFilter}>
+              <SelectTrigger className="w-[130px]" data-testid="select-ledger-year">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("all_years")}</SelectItem>
+                {years.map(y => (
+                  <SelectItem key={y} value={y}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger className="w-[140px]" data-testid="select-ledger-type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("all_types")}</SelectItem>
+                <SelectItem value="payment">{t("payments")}</SelectItem>
+                <SelectItem value="expense">{t("expenses")}</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Button variant="outline" onClick={handleExportPDF} data-testid="button-export-ledger-pdf">
+              <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-4 gap-4">
+          <Card className="bg-primary text-primary-foreground border-none shadow-lg shadow-primary/25 overflow-hidden">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/10 rounded-lg shrink-0"><DollarSign size={20} /></div>
+                <div className="min-w-0">
+                  <p className="text-xs opacity-80 font-medium truncate">{t("available_credit")}</p>
+                  <h3 className="text-xl font-bold tracking-tight truncate" data-testid="text-available-credit">{summary.availableCredit.toLocaleString()}</h3>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="overflow-hidden">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg shrink-0"><TrendingUp size={20} className="text-green-600" /></div>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground font-medium truncate">{t("total_income")}</p>
+                  <h3 className="text-xl font-bold tracking-tight text-green-700 dark:text-green-400 truncate" data-testid="text-total-income">{summary.totalIncome.toLocaleString()}</h3>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="overflow-hidden">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg shrink-0"><TrendingDown size={20} className="text-red-600" /></div>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground font-medium truncate">{t("total_expenses_label")}</p>
+                  <h3 className="text-xl font-bold tracking-tight text-red-700 dark:text-red-400 truncate" data-testid="text-total-expenses">{summary.totalExpenses.toLocaleString()}</h3>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="overflow-hidden">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg shrink-0"><FileText size={20} className="text-blue-600" /></div>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground font-medium truncate">{t("transaction_count")}</p>
+                  <h3 className="text-xl font-bold tracking-tight truncate" data-testid="text-transaction-count">{summary.transactionCount.toLocaleString()}</h3>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <div className="p-6 border-b border-border">
+            <h3 className="font-semibold text-lg">{t("all_transactions")}</h3>
+          </div>
+          <div className="overflow-x-auto">
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" data-testid="loader-ledger" />
+              </div>
+            ) : entries.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground" data-testid="text-no-transactions">
+                {t("no_transactions")}
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("date")}</TableHead>
+                    <TableHead>{t("type")}</TableHead>
+                    <TableHead>{t("description")}</TableHead>
+                    <TableHead className="text-right">{t("amount_in")}</TableHead>
+                    <TableHead className="text-right">{t("amount_out")}</TableHead>
+                    <TableHead className="text-right">{t("running_balance")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {entries.map((entry) => (
+                    <TableRow key={entry.id} data-testid={`row-ledger-${entry.id}`}>
+                      <TableCell className="whitespace-nowrap text-sm">
+                        {new Date(entry.date).toLocaleDateString(i18n.language === 'ar' ? 'ar-SD' : 'en-US')}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={entry.type === 'payment' ? 'default' : 'destructive'}
+                          className="text-xs"
+                          data-testid={`badge-type-${entry.id}`}
+                        >
+                          {entry.type === 'payment' ? t("payment_type") : t("expense_type")}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="max-w-[250px] truncate font-arabic text-sm" data-testid={`text-desc-${entry.id}`}>
+                        {entry.description}
+                      </TableCell>
+                      <TableCell className={cn("text-right whitespace-nowrap font-medium", entry.amountIn > 0 && "text-green-700 dark:text-green-400")}>
+                        {entry.amountIn > 0 ? `+${entry.amountIn.toLocaleString()}` : '-'}
+                      </TableCell>
+                      <TableCell className={cn("text-right whitespace-nowrap font-medium", entry.amountOut > 0 && "text-red-700 dark:text-red-400")}>
+                        {entry.amountOut > 0 ? `-${entry.amountOut.toLocaleString()}` : '-'}
+                      </TableCell>
+                      <TableCell className={cn(
+                        "text-right whitespace-nowrap font-bold",
+                        entry.runningBalance >= 0 ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"
+                      )} data-testid={`text-balance-${entry.id}`}>
+                        {entry.runningBalance.toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+        </Card>
+      </div>
+    </Layout>
+  );
+}

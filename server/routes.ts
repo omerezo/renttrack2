@@ -8,7 +8,7 @@ import { z } from "zod";
 import { db } from "./db";
 import { eq, sql, and, desc } from "drizzle-orm";
 import { stores, payments } from "@shared/schema";
-import { generateMonthlyReportPDF, generateAnnualReportPDF } from "./pdfGenerator";
+import { generateMonthlyReportPDF, generateAnnualReportPDF, generateLedgerPDF } from "./pdfGenerator";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -475,6 +475,242 @@ export async function registerRoutes(
       doc.end();
     } catch (err) {
       console.error("Error generating annual PDF:", err);
+      res.status(500).json({ message: "Failed to generate PDF" });
+    }
+  });
+
+  // Ledger - Combined view of all payments (income) and expenses (outgoing)
+  app.get("/api/ledger", isAuthenticated, canView, async (req, res) => {
+    try {
+      const yearFilter = req.query.year as string | undefined;
+      const typeFilter = req.query.type as string | undefined;
+
+      const allPayments = await storage.getPayments(yearFilter && yearFilter !== 'all' ? { year: Number(yearFilter) } : {});
+      const allExpenses = await storage.getExpenses();
+      const allStores = await storage.getStores();
+
+      const storeMap = new Map(allStores.map(s => [s.id, s]));
+
+      type LedgerEntry = {
+        id: string;
+        date: string;
+        type: 'payment' | 'expense';
+        description: string;
+        amountIn: number;
+        amountOut: number;
+        store?: string;
+        month?: string;
+        year?: number;
+      };
+
+      const entries: LedgerEntry[] = [];
+
+      if (!typeFilter || typeFilter === 'all' || typeFilter === 'payment') {
+        allPayments.forEach(p => {
+          const store = storeMap.get(p.storeId);
+          entries.push({
+            id: `p-${p.id}`,
+            date: p.createdAt ? new Date(p.createdAt).toISOString() : new Date().toISOString(),
+            type: 'payment',
+            description: `${store?.name || ''} - ${store?.tenantName || ''} (${p.month} ${p.year})`,
+            amountIn: Number(p.amount),
+            amountOut: 0,
+            store: store?.name,
+            month: p.month,
+            year: p.year,
+          });
+        });
+      }
+
+      if (!typeFilter || typeFilter === 'all' || typeFilter === 'expense') {
+        const filteredExpenses = yearFilter && yearFilter !== 'all'
+          ? allExpenses.filter(e => e.year === Number(yearFilter) || (!e.year && new Date(e.createdAt!).getFullYear() === Number(yearFilter)))
+          : allExpenses;
+
+        filteredExpenses.forEach(e => {
+          entries.push({
+            id: `e-${e.id}`,
+            date: e.date ? new Date(e.date).toISOString() : (e.createdAt ? new Date(e.createdAt).toISOString() : new Date().toISOString()),
+            type: 'expense',
+            description: e.description,
+            amountIn: 0,
+            amountOut: Number(e.amount),
+            month: e.month || undefined,
+            year: e.year || undefined,
+          });
+        });
+      }
+
+      entries.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+      let runningBalance = 0;
+      const ledgerEntries = entries.map(entry => {
+        runningBalance += entry.amountIn - entry.amountOut;
+        return { ...entry, runningBalance };
+      });
+
+      const totalIncome = ledgerEntries.reduce((sum, e) => sum + e.amountIn, 0);
+      const totalExpensesAmount = ledgerEntries.reduce((sum, e) => sum + e.amountOut, 0);
+      const availableCredit = totalIncome - totalExpensesAmount;
+
+      res.json({
+        entries: ledgerEntries,
+        summary: {
+          totalIncome,
+          totalExpenses: totalExpensesAmount,
+          availableCredit,
+          transactionCount: ledgerEntries.length,
+        }
+      });
+    } catch (err) {
+      console.error("Error fetching ledger:", err);
+      res.status(500).json({ message: "Failed to fetch ledger data" });
+    }
+  });
+
+  // Ledger PDF Export
+  app.get("/api/reports/ledger/pdf", isAuthenticated, canView, async (req, res) => {
+    try {
+      const yearFilter = req.query.year as string || 'all';
+      const typeFilter = req.query.type as string || 'all';
+      const lang = req.query.lang as string || 'en';
+
+      const allPayments = await storage.getPayments(yearFilter !== 'all' ? { year: Number(yearFilter) } : {});
+      const allExpenses = await storage.getExpenses();
+      const allStores = await storage.getStores();
+      const storeMap = new Map(allStores.map(s => [s.id, s]));
+
+      type LedgerEntry = { date: string; type: string; description: string; amountIn: number; amountOut: number; runningBalance: number; };
+      const entries: LedgerEntry[] = [];
+
+      if (typeFilter === 'all' || typeFilter === 'payment') {
+        allPayments.forEach(p => {
+          const store = storeMap.get(p.storeId);
+          entries.push({
+            date: p.createdAt ? new Date(p.createdAt).toISOString() : new Date().toISOString(),
+            type: 'payment',
+            description: `${store?.name || ''} - ${store?.tenantName || ''} (${p.month} ${p.year})`,
+            amountIn: Number(p.amount),
+            amountOut: 0,
+            runningBalance: 0,
+          });
+        });
+      }
+
+      if (typeFilter === 'all' || typeFilter === 'expense') {
+        const filteredExpenses = yearFilter !== 'all'
+          ? allExpenses.filter(e => e.year === Number(yearFilter) || (!e.year && new Date(e.createdAt!).getFullYear() === Number(yearFilter)))
+          : allExpenses;
+
+        filteredExpenses.forEach(e => {
+          entries.push({
+            date: e.date ? new Date(e.date).toISOString() : (e.createdAt ? new Date(e.createdAt).toISOString() : new Date().toISOString()),
+            type: 'expense',
+            description: e.description,
+            amountIn: 0,
+            amountOut: Number(e.amount),
+            runningBalance: 0,
+          });
+        });
+      }
+
+      entries.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+      let runningBalance = 0;
+      entries.forEach(entry => {
+        runningBalance += entry.amountIn - entry.amountOut;
+        entry.runningBalance = runningBalance;
+      });
+
+      const totalIncome = entries.reduce((sum, e) => sum + e.amountIn, 0);
+      const totalExpensesAmount = entries.reduce((sum, e) => sum + e.amountOut, 0);
+      const availableCredit = totalIncome - totalExpensesAmount;
+
+      const t = (key: string) => {
+        const translations: Record<string, Record<string, string>> = {
+          en: {
+            app_title: "Swaar Al-Dhahab Waqf Management - El-Obeid",
+            ledger_report: "Financial Ledger",
+            printed_on: "Printed on",
+            date: "Date",
+            transaction_type: "Type",
+            description: "Description",
+            amount_in: "Income",
+            amount_out: "Expense",
+            running_balance: "Balance",
+            total_income: "Total Income",
+            total_expenses: "Total Expenses",
+            available_credit: "Available Credit",
+            payment: "Payment",
+            expense: "Expense",
+            all_years: "All Years",
+            financial_summary: "Financial Summary",
+            transaction_count: "Transaction Count",
+          },
+          ar: {
+            app_title: "إدارة أوقاف سوار الذهب بالأبيض",
+            ledger_report: "السجل المالي",
+            printed_on: "تاريخ الطباعة",
+            date: "التاريخ",
+            transaction_type: "النوع",
+            description: "الوصف",
+            amount_in: "الوارد",
+            amount_out: "المنصرف",
+            running_balance: "الرصيد",
+            total_income: "إجمالي الواردات",
+            total_expenses: "إجمالي المصروفات",
+            available_credit: "الرصيد المتاح",
+            payment: "دفعة إيجار",
+            expense: "مصروف",
+            all_years: "كل السنوات",
+            financial_summary: "الملخص المالي",
+            transaction_count: "عدد المعاملات",
+          }
+        };
+        return translations[lang]?.[key] || translations.en[key] || key;
+      };
+
+      const yearLabel = yearFilter === 'all' ? t('all_years') : yearFilter;
+
+      const doc = generateLedgerPDF({
+        yearLabel,
+        appTitle: t("app_title"),
+        reportTitle: t("ledger_report"),
+        printedOn: `${t("printed_on")}: ${new Date().toLocaleString(lang === 'ar' ? 'ar-SD' : 'en-US')}`,
+        totalIncome,
+        totalExpenses: totalExpensesAmount,
+        availableCredit,
+        transactionCount: entries.length,
+        entries: entries.map(e => ({
+          date: new Date(e.date).toLocaleDateString(lang === 'ar' ? 'ar-SD' : 'en-US'),
+          type: t(e.type),
+          description: e.description,
+          amountIn: e.amountIn,
+          amountOut: e.amountOut,
+          runningBalance: e.runningBalance,
+        })),
+        labels: {
+          date: t("date"),
+          transactionType: t("transaction_type"),
+          description: t("description"),
+          amountIn: t("amount_in"),
+          amountOut: t("amount_out"),
+          runningBalance: t("running_balance"),
+          totalIncome: t("total_income"),
+          totalExpenses: t("total_expenses"),
+          availableCredit: t("available_credit"),
+          financialSummary: t("financial_summary"),
+          transactionCount: t("transaction_count"),
+        }
+      });
+
+      const filename = `ledger_${yearFilter}.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (err) {
+      console.error("Error generating ledger PDF:", err);
       res.status(500).json({ message: "Failed to generate PDF" });
     }
   });

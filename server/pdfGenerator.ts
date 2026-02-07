@@ -396,3 +396,175 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
 
   return doc;
 }
+
+interface LedgerReportData {
+  yearLabel: string;
+  appTitle: string;
+  reportTitle: string;
+  printedOn: string;
+  totalIncome: number;
+  totalExpenses: number;
+  availableCredit: number;
+  transactionCount: number;
+  entries: Array<{
+    date: string;
+    type: string;
+    description: string;
+    amountIn: number;
+    amountOut: number;
+    runningBalance: number;
+  }>;
+  labels: {
+    date: string;
+    transactionType: string;
+    description: string;
+    amountIn: string;
+    amountOut: string;
+    runningBalance: string;
+    totalIncome: string;
+    totalExpenses: string;
+    availableCredit: string;
+    financialSummary: string;
+    transactionCount: string;
+  };
+}
+
+export function generateLedgerPDF(data: LedgerReportData): InstanceType<typeof PDFDocument> {
+  const doc = new PDFDocument({ 
+    size: 'A4', 
+    margin: 40,
+    bufferPages: true
+  });
+
+  const amiriFont = path.join(FONT_PATH, 'Amiri-Regular.ttf');
+  const amiriBold = path.join(FONT_PATH, 'Amiri-Bold.ttf');
+  
+  let useAmiri = false;
+  try {
+    if (fs.existsSync(amiriFont) && fs.existsSync(amiriBold)) {
+      doc.registerFont('Amiri', amiriFont);
+      doc.registerFont('Amiri-Bold', amiriBold);
+      useAmiri = true;
+    }
+  } catch (e) {
+    console.log('Using default font - Arabic fonts not available:', e);
+  }
+  
+  const fontRegular = useAmiri ? 'Amiri' : 'Helvetica';
+  const fontBold = useAmiri ? 'Amiri-Bold' : 'Helvetica-Bold';
+
+  addLogo(doc);
+
+  const p = processArabicForPDF;
+  const isArabic = isArabicText(data.appTitle);
+  const pageWidth = doc.page.width - 80;
+  
+  doc.font(fontBold).fontSize(20).text(p(data.appTitle), { align: 'center' });
+  doc.moveDown(0.3);
+  doc.font(fontRegular).fontSize(15).text(p(`${data.reportTitle} - ${data.yearLabel}`), { align: 'center' });
+  doc.moveDown(0.3);
+  doc.fontSize(11).fillColor('#666').text(p(data.printedOn), { align: 'center' });
+  doc.fillColor('#000');
+  
+  doc.moveDown(1);
+  doc.moveTo(40, doc.y).lineTo(555, doc.y).stroke('#ccc');
+  doc.moveDown(1);
+
+  const summaryY = doc.y;
+  const boxWidth = (pageWidth - 30) / 4;
+  
+  let summaryItems = [
+    { label: p(data.labels.totalIncome), value: data.totalIncome.toLocaleString(), color: '#1B4332' },
+    { label: p(data.labels.totalExpenses), value: data.totalExpenses.toLocaleString(), color: '#B91C1C' },
+    { label: p(data.labels.availableCredit), value: data.availableCredit.toLocaleString(), color: data.availableCredit >= 0 ? '#1B4332' : '#B91C1C' },
+    { label: p(data.labels.transactionCount), value: data.transactionCount.toString(), color: '#000' }
+  ];
+  
+  if (isArabic) {
+    summaryItems = summaryItems.reverse();
+  }
+
+  summaryItems.forEach((item, i) => {
+    const x = 40 + (i * (boxWidth + 10));
+    doc.font(fontRegular).fontSize(10).fillColor('#666').text(item.label, x, summaryY, { width: boxWidth, align: 'center' });
+    doc.font(fontBold).fontSize(15).fillColor(item.color).text(item.value, x, summaryY + 16, { width: boxWidth, align: 'center' });
+  });
+  doc.fillColor('#000');
+  
+  doc.y = summaryY + 50;
+  doc.moveDown(1);
+
+  let colWidths = [65, 50, 150, 65, 65, 65];
+  const tableX = 40;
+  let headers = [
+    p(data.labels.date),
+    p(data.labels.transactionType),
+    p(data.labels.description),
+    p(data.labels.amountIn),
+    p(data.labels.amountOut),
+    p(data.labels.runningBalance)
+  ];
+
+  if (isArabic) {
+    headers = headers.reverse();
+    colWidths = colWidths.reverse();
+  }
+
+  let y = doc.y;
+  doc.font(fontBold).fontSize(9).fillColor('#333');
+  doc.rect(tableX, y - 5, pageWidth + 20, 22).fill('#f5f5f5');
+  doc.fillColor('#333');
+  
+  let x = tableX + 3;
+  headers.forEach((header, i) => {
+    doc.text(header, x, y, { width: colWidths[i], align: 'center' });
+    x += colWidths[i] + 3;
+  });
+
+  y += 27;
+  doc.font(fontRegular).fontSize(8);
+
+  data.entries.forEach((entry, idx) => {
+    if (y > 750) {
+      doc.addPage();
+      y = 50;
+    }
+
+    if (idx % 2 === 0) {
+      doc.rect(tableX, y - 3, pageWidth + 20, 18).fill('#fafafa');
+    }
+    doc.fillColor('#000');
+
+    x = tableX + 3;
+    let values = [
+      entry.date,
+      p(entry.type),
+      p(entry.description.length > 35 ? entry.description.substring(0, 35) + '...' : entry.description),
+      entry.amountIn > 0 ? entry.amountIn.toLocaleString() : '-',
+      entry.amountOut > 0 ? entry.amountOut.toLocaleString() : '-',
+      entry.runningBalance.toLocaleString()
+    ];
+
+    if (isArabic) {
+      values = values.reverse();
+    }
+
+    const balanceColor = entry.runningBalance >= 0 ? '#1B4332' : '#B91C1C';
+
+    values.forEach((val, i) => {
+      const isBalanceCol = isArabic ? i === 0 : i === 5;
+      if (isBalanceCol) {
+        doc.fillColor(balanceColor);
+      }
+      doc.text(String(val), x, y, { width: colWidths[i], align: 'center' });
+      if (isBalanceCol) {
+        doc.fillColor('#000');
+      }
+      x += colWidths[i] + 3;
+    });
+
+    y += 18;
+  });
+
+  return doc;
+}

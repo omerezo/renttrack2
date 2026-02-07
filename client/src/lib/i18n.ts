@@ -232,7 +232,21 @@ i18n
           "theme_sunset": "Sunset",
           "export_csv": "Export to CSV",
           "export_success": "Data exported successfully",
-          "no_data_export": "No data available to export"
+          "no_data_export": "No data available to export",
+          "ledger": "Financial Ledger",
+          "ledger_description": "Complete record of all income and expenses",
+          "available_credit": "Available Credit",
+          "total_income": "Total Income",
+          "total_expenses_label": "Total Expenses",
+          "transaction_count": "Transaction Count",
+          "all_transactions": "All Transactions",
+          "all_years": "All Years",
+          "all_types": "All Types",
+          "amount_in": "Income",
+          "amount_out": "Expense",
+          "running_balance": "Balance",
+          "payment_type": "Payment",
+          "expense_type": "Expense"
         }
       },
       ar: {
@@ -456,7 +470,21 @@ i18n
           "theme_sunset": "الغروب",
           "export_csv": "تصدير إلى CSV",
           "export_success": "تم تصدير البيانات بنجاح",
-          "no_data_export": "لا توجد بيانات للتصدير"
+          "no_data_export": "لا توجد بيانات للتصدير",
+          "ledger": "السجل المالي",
+          "ledger_description": "سجل شامل لجميع الواردات والمصروفات",
+          "available_credit": "الرصيد المتاح",
+          "total_income": "إجمالي الواردات",
+          "total_expenses_label": "إجمالي المصروفات",
+          "transaction_count": "عدد المعاملات",
+          "all_transactions": "جميع المعاملات",
+          "all_years": "كل السنوات",
+          "all_types": "جميع الأنواع",
+          "amount_in": "الوارد",
+          "amount_out": "المنصرف",
+          "running_balance": "الرصيد",
+          "payment_type": "دفعة إيجار",
+          "expense_type": "مصروف"
         }
       }
     }
