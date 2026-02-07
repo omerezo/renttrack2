@@ -8,14 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Download, TrendingUp, TrendingDown, DollarSign, FileText, Loader2, Plus } from "lucide-react";
+import { Download, TrendingUp, TrendingDown, DollarSign, FileText, Loader2, Plus, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertExpenseSchema, type InsertExpense } from "@shared/schema";
-import { useCreateExpense } from "@/hooks/use-expenses";
+import { useCreateExpense, useUpdateExpense, useDeleteExpense } from "@/hooks/use-expenses";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 
@@ -31,6 +31,8 @@ interface LedgerEntry {
   month?: string;
   year?: number;
   walletType?: string;
+  isEditable?: boolean;
+  expenseId?: number;
 }
 
 interface LedgerResponse {
@@ -49,7 +51,13 @@ export default function Ledger() {
   const [yearFilter, setYearFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<LedgerEntry | null>(null);
+  const [deletingEntry, setDeletingEntry] = useState<LedgerEntry | null>(null);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { mutate: updateExpense, isPending: isUpdating } = useUpdateExpense();
+  const { mutate: deleteExpense, isPending: isDeleting } = useDeleteExpense();
 
   const years = Array.from({ length: 5 }, (_, i) => (currentYear - 2 + i).toString());
 
@@ -77,6 +85,20 @@ export default function Ledger() {
   const handleExpenseAdded = () => {
     setIsAddExpenseOpen(false);
     queryClient.invalidateQueries({ queryKey: ["/api/ledger"] });
+  };
+
+  const handleDelete = () => {
+    if (!deletingEntry?.expenseId) return;
+    deleteExpense(deletingEntry.expenseId, {
+      onSuccess: () => {
+        toast({ title: t("success"), description: t("expense_deleted") });
+        setDeletingEntry(null);
+        queryClient.invalidateQueries({ queryKey: ["/api/ledger"] });
+      },
+      onError: () => {
+        toast({ title: t("error"), description: t("delete_failed"), variant: "destructive" });
+      },
+    });
   };
 
   return (
@@ -201,6 +223,7 @@ export default function Ledger() {
                     <TableHead className="text-right">{t("amount_in")}</TableHead>
                     <TableHead className="text-right">{t("amount_out")}</TableHead>
                     <TableHead className="text-right">{t("running_balance")}</TableHead>
+                    <TableHead className="text-center">{t("actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -233,6 +256,30 @@ export default function Ledger() {
                       )} data-testid={`text-balance-${entry.id}`}>
                         {entry.runningBalance.toLocaleString()}
                       </TableCell>
+                      <TableCell className="text-center">
+                        {entry.isEditable ? (
+                          <div className="flex items-center justify-center gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => setEditingEntry(entry)}
+                              data-testid={`button-edit-expense-${entry.expenseId}`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => setDeletingEntry(entry)}
+                              data-testid={`button-delete-expense-${entry.expenseId}`}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">-</span>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -241,7 +288,106 @@ export default function Ledger() {
           </div>
         </Card>
       </div>
+
+      <Dialog open={!!editingEntry} onOpenChange={(open) => !open && setEditingEntry(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-arabic">{t("edit_expense")}</DialogTitle>
+          </DialogHeader>
+          {editingEntry && (
+            <EditExpenseForm
+              entry={editingEntry}
+              onSuccess={() => {
+                setEditingEntry(null);
+                queryClient.invalidateQueries({ queryKey: ["/api/ledger"] });
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deletingEntry} onOpenChange={(open) => !open && setDeletingEntry(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-arabic">{t("delete_expense")}</DialogTitle>
+            <DialogDescription className="font-arabic pt-2">
+              {t("confirm_delete_expense")}
+            </DialogDescription>
+          </DialogHeader>
+          {deletingEntry && (
+            <div className="space-y-4">
+              <Card className="overflow-hidden">
+                <CardContent className="pt-4 pb-4">
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium font-arabic">{deletingEntry.description}</p>
+                    <p className="text-sm text-red-600 dark:text-red-400 font-bold">{deletingEntry.amountOut.toLocaleString()} SDG</p>
+                  </div>
+                </CardContent>
+              </Card>
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={() => setDeletingEntry(null)} data-testid="button-cancel-delete">
+                  {t("cancel")}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleDelete}
+                  disabled={isDeleting}
+                  data-testid="button-confirm-delete-expense"
+                >
+                  {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {t("delete")}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Layout>
+  );
+}
+
+function EditExpenseForm({ entry, onSuccess }: { entry: LedgerEntry; onSuccess: () => void }) {
+  const { t } = useTranslation();
+  const { mutate, isPending } = useUpdateExpense();
+  const { toast } = useToast();
+
+  const form = useForm({
+    defaultValues: {
+      description: entry.description,
+      amount: entry.amountOut.toString(),
+    },
+  });
+
+  const onSubmit = (data: any) => {
+    if (!entry.expenseId) return;
+    mutate(
+      { id: entry.expenseId, data: { description: data.description, amount: data.amount.toString() } },
+      {
+        onSuccess: () => {
+          toast({ title: t("success"), description: t("expense_updated") });
+          onSuccess();
+        },
+        onError: () => {
+          toast({ title: t("error"), description: t("update_failed"), variant: "destructive" });
+        },
+      }
+    );
+  };
+
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <div className="space-y-2">
+        <label className="text-sm font-medium">{t("description")}</label>
+        <Input {...form.register("description", { required: true })} className="font-arabic" data-testid="input-edit-description" />
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium">{t("amount")}</label>
+        <Input type="number" step="0.01" {...form.register("amount", { required: true })} data-testid="input-edit-amount" />
+      </div>
+      <Button type="submit" className="w-full" disabled={isPending} data-testid="button-save-edit-expense">
+        {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {t("save")}
+      </Button>
+    </form>
   );
 }
 

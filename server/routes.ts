@@ -136,17 +136,38 @@ export async function registerRoutes(
 
   app.put(api.expenses.update.path, isAuthenticated, canEdit, async (req, res) => {
     try {
+      const id = Number(req.params.id);
+      const existing = await storage.getExpenses();
+      const expense = existing.find(e => e.id === id);
+      if (!expense) return res.status(404).json({ message: "Expense not found" });
+      if (expense.description.startsWith('distribution_for ')) {
+        return res.status(403).json({ message: "Cannot modify distribution expenses" });
+      }
       const input = api.expenses.update.input.parse(req.body);
-      const expense = await storage.updateExpense(Number(req.params.id), input);
-      res.json(expense);
+      const updated = await storage.updateExpense(id, input);
+      res.json(updated);
     } catch (err) {
-       res.status(404).json({ message: "Expense not found" });
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(404).json({ message: "Expense not found" });
     }
   });
 
   app.delete(api.expenses.delete.path, isAuthenticated, canEdit, async (req, res) => {
-    await storage.deleteExpense(Number(req.params.id));
-    res.status(204).send();
+    try {
+      const id = Number(req.params.id);
+      const existing = await storage.getExpenses();
+      const expense = existing.find(e => e.id === id);
+      if (!expense) return res.status(404).json({ message: "Expense not found" });
+      if (expense.description.startsWith('distribution_for ')) {
+        return res.status(403).json({ message: "Cannot delete distribution expenses" });
+      }
+      await storage.deleteExpense(id);
+      res.status(204).send();
+    } catch (err) {
+      res.status(500).json({ message: "Failed to delete expense" });
+    }
   });
 
   // Shareholders (owner/admin can manage)
@@ -534,6 +555,8 @@ export async function registerRoutes(
         month?: string;
         year?: number;
         walletType?: string;
+        isEditable?: boolean;
+        expenseId?: number;
       };
 
       const entries: LedgerEntry[] = [];
@@ -568,7 +591,8 @@ export async function registerRoutes(
 
         mainSystemExpenses.forEach(e => {
           let description = e.description;
-          if (description.startsWith('distribution_for ')) {
+          const isDistribution = description.startsWith('distribution_for ');
+          if (isDistribution) {
             const walletName = description.replace('distribution_for ', '').split(' for ')[0];
             const periodPart = description.split(' for ').slice(1).join(' for ');
             description = `${walletName}${periodPart ? ` - ${periodPart}` : ''}`;
@@ -583,6 +607,8 @@ export async function registerRoutes(
             month: e.month || undefined,
             year: e.year || undefined,
             walletType: e.walletType || undefined,
+            isEditable: !isDistribution,
+            expenseId: e.id,
           });
         });
       }
