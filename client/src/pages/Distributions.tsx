@@ -1,7 +1,5 @@
 import { Layout } from "@/components/Layout";
-import { useShareholders } from "@/hooks/use-shareholders";
-import { useDistributions, useCreateDistribution } from "@/hooks/use-distributions";
-import { useDashboardStats } from "@/hooks/use-stats";
+import { useDistributions } from "@/hooks/use-distributions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,25 +7,24 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Calculator, Download, FileSpreadsheet } from "lucide-react";
+import { Calculator, Download, FileSpreadsheet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { exportToCSV } from "@/lib/exportUtils";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
-import { api } from "@shared/routes";
+
 import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 
 export default function Distributions() {
   const { t, i18n } = useTranslation();
   const { data: distributions } = useDistributions();
-  const { mutate: createDistribution, isPending: saving } = useCreateDistribution();
   const { toast } = useToast();
   
   const prevMonthDate = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
   const [selectedMonth, setSelectedMonth] = useState<string>(prevMonthDate.toLocaleString('en-US', { month: 'long' }));
   const [selectedYear, setSelectedYear] = useState<number>(prevMonthDate.getFullYear());
-  const [manualAmount, setManualAmount] = useState<string>("");
   const [showCalculator, setShowCalculator] = useState(false);
+  const [calcAmount, setCalcAmount] = useState<string>("");
+  const [calcResults, setCalcResults] = useState<Array<{name: string, percentage: number, amount: number}> | null>(null);
   
   const { data: monthStats } = useQuery<any>({
     queryKey: ["/api/stats/dashboard", { month: selectedMonth, year: selectedYear }],
@@ -60,7 +57,7 @@ export default function Distributions() {
   
   const years = Array.from({ length: 10 }, (_, i) => (new Date().getFullYear() - 5 + i).toString());
 
-  const totalToDistribute = manualAmount ? Number(manualAmount) : (monthStats?.totalCollectedThisMonth || 0);
+  const totalToDistribute = monthStats?.totalCollectedThisMonth || 0;
 
   const STAKEHOLDERS_CONFIG = [
     { name: "رعاية الوقف", percentage: 5 },
@@ -86,26 +83,67 @@ export default function Distributions() {
     { name: "وقف مسجد ود نباوي", percentage: 4.941979167 }
   ];
 
-  const handleCalculate = () => {
-    const distributionData = STAKEHOLDERS_CONFIG.map(s => ({
+  const handleCalcPreview = () => {
+    const amount = Number(calcAmount);
+    if (!amount || amount <= 0) return;
+    setCalcResults(STAKEHOLDERS_CONFIG.map(s => ({
       name: s.name,
       percentage: s.percentage,
-      amount: totalToDistribute * (s.percentage / 100)
-    }));
-    
-    createDistribution({
-      month: selectedMonth,
-      year: selectedYear,
-      totalCollected: totalToDistribute.toString(),
-      distributionData: distributionData,
-    }, {
-      onSuccess: () => {
-        toast({ title: t("success"), description: "Distribution calculated and recorded" });
-        queryClient.invalidateQueries({ queryKey: [api.expenses.list.path] });
-        setManualAmount("");
-        setShowCalculator(false);
-      }
-    });
+      amount: amount * (s.percentage / 100)
+    })));
+  };
+
+  const handleCalcPrintPDF = () => {
+    const amount = Number(calcAmount);
+    if (!amount || !calcResults) return;
+    const isArabic = i18n.language === 'ar';
+    const timestamp = new Date().toLocaleString(isArabic ? 'ar-SD' : 'en-US');
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>${t("distribution_calculator")}</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+            body { font-family: ${isArabic ? "'Cairo', sans-serif" : "sans-serif"}; padding: 40px; direction: ${isArabic ? 'rtl' : 'ltr'}; text-align: ${isArabic ? 'right' : 'left'}; max-width: 800px; margin: 0 auto; color: #333; }
+            .header { text-align: center; border-bottom: 2px solid #333; margin-bottom: 30px; padding-bottom: 20px; }
+            .header h1 { margin: 0; font-size: 24px; }
+            .header h2 { margin: 10px 0 0; font-size: 18px; color: #666; }
+            .grid { border: 1px solid #eee; }
+            .item { display: flex; justify-content: space-between; padding: 8px 15px; border-bottom: 1px solid #eee; gap: 10px; }
+            .item:last-child { border-bottom: none; }
+            .item:nth-child(even) { background-color: #f9f9f9; }
+            .item span:first-child { flex: 1; }
+            .item span:last-child { font-weight: bold; min-width: 100px; text-align: ${isArabic ? 'left' : 'right'}; }
+            .total { font-size: 1.4em; font-weight: bold; margin-top: 20px; padding: 10px 15px; background-color: #eee; display: flex; justify-content: space-between; }
+            .timestamp { font-size: 0.8em; color: #999; margin-top: 40px; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <img src="${waqfLogo}" alt="Logo" style="height: 60px; margin: 0 auto 10px auto; display: block;" />
+            <h1>${t("app_title")}</h1>
+            <h2>${t("distribution_calculator")}</h2>
+          </div>
+          <div class="grid">
+            ${calcResults.map(s => `
+              <div class="item">
+                <span>${s.name} (${s.percentage.toFixed(2)}%)</span>
+                <span>${s.amount.toLocaleString()}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="total">
+            <span>${t("total_distributed")}</span>
+            <span>${amount.toLocaleString()}</span>
+          </div>
+          <div class="timestamp">${t("printed_on")}: ${timestamp}</div>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    setTimeout(() => printWindow.print(), 500);
   };
 
   const handlePrintCalculated = (month: string, year: number, total: number) => {
@@ -352,33 +390,50 @@ export default function Distributions() {
           </CardContent>
         </Card>
 
-        <Dialog open={showCalculator} onOpenChange={setShowCalculator}>
-          <DialogContent className="sm:max-w-[600px]">
+        <Dialog open={showCalculator} onOpenChange={(open) => { setShowCalculator(open); if (!open) { setCalcAmount(""); setCalcResults(null); } }}>
+          <DialogContent className="sm:max-w-[700px] max-h-[85vh] overflow-y-auto">
              <div className="space-y-6">
-               <h2 className="text-xl font-bold">{t("new_distribution")}</h2>
-               <div className="grid grid-cols-2 gap-4">
-                 <div className="space-y-2">
-                   <label className="text-sm font-medium">{t("manual_amount")} ({t("optional")})</label>
-                   <Input type="number" value={manualAmount} onChange={e => setManualAmount(e.target.value)} placeholder={monthStats?.totalCollectedThisMonth?.toString()} />
-                 </div>
-                 <div className="space-y-2">
-                   <label className="text-sm font-medium">{t("month")}</label>
-                   <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                     <SelectTrigger className="w-full font-arabic"><SelectValue /></SelectTrigger>
-                     <SelectContent>{months.map(m => <SelectItem key={m} value={m} className="font-arabic">{t(m.toLowerCase())}</SelectItem>)}</SelectContent>
-                   </Select>
-                 </div>
+               <div>
+                 <h2 className="text-xl font-bold">{t("distribution_calculator")}</h2>
+                 <p className="text-sm text-muted-foreground mt-1">{t("enter_amount_to_calculate")}</p>
                </div>
-               <div className="bg-muted p-4 rounded-lg flex justify-between items-center">
-                 <span className="font-medium">{t("total_to_distribute")}</span>
-                 <span className="text-2xl font-bold font-display">{totalToDistribute.toLocaleString()}</span>
-               </div>
-               <div className="flex gap-2">
-                 <Button variant="outline" className="flex-1" onClick={() => handlePrintCalculated(selectedMonth, selectedYear, totalToDistribute)}>
-                   <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
+               <div className="flex gap-4 items-end">
+                 <div className="flex-1 space-y-2">
+                   <label className="text-sm font-medium">{t("amount")}</label>
+                   <Input
+                     type="number"
+                     value={calcAmount}
+                     onChange={e => { setCalcAmount(e.target.value); setCalcResults(null); }}
+                     placeholder="0"
+                     data-testid="input-calc-amount"
+                   />
+                 </div>
+                 <Button onClick={handleCalcPreview} disabled={!calcAmount || Number(calcAmount) <= 0} data-testid="button-calc-preview">
+                   <Calculator className="mr-2 h-4 w-4" /> {t("calculate_preview")}
                  </Button>
-                 <Button className="flex-1" onClick={handleCalculate} disabled={saving}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t("confirm_save")}</Button>
                </div>
+               {calcResults && (
+                 <>
+                   <div className="bg-muted p-4 rounded-lg flex justify-between items-center">
+                     <span className="font-medium">{t("total_to_distribute")}</span>
+                     <span className="text-2xl font-bold font-display">{Number(calcAmount).toLocaleString()}</span>
+                   </div>
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                     {calcResults.map((s, idx) => (
+                       <div key={idx} className="flex justify-between items-center p-3 rounded-lg border border-border/50 bg-muted/30">
+                         <div className="flex flex-col">
+                           <span className="font-arabic font-medium text-sm">{s.name}</span>
+                           <span className="text-[10px] text-muted-foreground">{s.percentage.toFixed(2)}%</span>
+                         </div>
+                         <span className="font-bold text-sm">{s.amount.toLocaleString()}</span>
+                       </div>
+                     ))}
+                   </div>
+                   <Button variant="outline" className="w-full" onClick={handleCalcPrintPDF} data-testid="button-calc-export-pdf">
+                     <Download className="mr-2 h-4 w-4" /> {t("export_pdf")}
+                   </Button>
+                 </>
+               )}
              </div>
           </DialogContent>
         </Dialog>
