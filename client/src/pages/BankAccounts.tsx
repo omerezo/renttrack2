@@ -34,8 +34,9 @@ import {
   ArrowUpCircle,
   Landmark,
   Loader2,
+  X,
 } from "lucide-react";
-import type { BankAccount, BankTransaction } from "@shared/schema";
+import type { BankAccount, BankAccountConnection, BankTransaction } from "@shared/schema";
 
 export default function BankAccounts() {
   const { t } = useTranslation();
@@ -53,7 +54,11 @@ export default function BankAccounts() {
     queryKey: ["/api/bank-accounts"],
   });
 
-  const { data: ledgerData } = useQuery<{ availableCredit: number }>({
+  const { data: allConnections = [] } = useQuery<BankAccountConnection[]>({
+    queryKey: ["/api/bank-account-connections"],
+  });
+
+  const { data: ledgerData } = useQuery<{ summary: { availableCredit: number } }>({
     queryKey: ["/api/ledger"],
   });
 
@@ -76,17 +81,26 @@ export default function BankAccounts() {
       id: w.name as string,
       label: w.name as string,
     }));
-    return [...sources, ...custom];
+    const builtInIds = new Set(sources.map(s => s.id));
+    const filteredCustom = custom.filter(c => !builtInIds.has(c.id));
+    return [...sources, ...filteredCustom];
   }, [walletsData, t]);
 
-  const connectedSources = useMemo(() => {
-    return new Set(accounts.map((a) => a.connectedSource).filter((s): s is string => !!s));
-  }, [accounts]);
+  const connectedSourcesMap = useMemo(() => {
+    const map = new Map<string, number>();
+    allConnections.forEach((c) => {
+      map.set(c.source, c.bankAccountId);
+    });
+    return map;
+  }, [allConnections]);
 
-  const getSourceBalance = (source: string | null): number => {
-    if (!source) return 0;
+  const getConnectionsForAccount = (accountId: number): BankAccountConnection[] => {
+    return allConnections.filter(c => c.bankAccountId === accountId);
+  };
+
+  const getSourceBalance = (source: string): number => {
     if (source === "main") {
-      return ledgerData?.availableCredit || 0;
+      return ledgerData?.summary?.availableCredit || 0;
     }
     const walletExpenses = (expensesData || []).filter((e: any) => e.walletType === source);
     const totalAllocated = walletExpenses.reduce(
@@ -98,6 +112,11 @@ export default function BankAccounts() {
       0
     );
     return totalAllocated - totalConsumed;
+  };
+
+  const getTotalSourceBalance = (accountId: number): number => {
+    const connections = getConnectionsForAccount(accountId);
+    return connections.reduce((sum, c) => sum + getSourceBalance(c.source), 0);
   };
 
   const createMutation = useMutation({
@@ -130,6 +149,7 @@ export default function BankAccounts() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/bank-account-connections"] });
       toast({ title: t("success"), description: t("bank_account_deleted") });
       setDeletingAccount(null);
     },
@@ -141,9 +161,8 @@ export default function BankAccounts() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/bank-account-connections"] });
       toast({ title: t("success"), description: t("connected_successfully") });
-      setConnectingAccountId(null);
     },
     onError: (err: any) => {
       toast({ title: t("error"), description: err.message || t("source_already_connected"), variant: "destructive" });
@@ -151,12 +170,12 @@ export default function BankAccounts() {
   });
 
   const disconnectMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await apiRequest("POST", `/api/bank-accounts/${id}/disconnect`);
+    mutationFn: async ({ id, source }: { id: number; source: string }) => {
+      const res = await apiRequest("POST", `/api/bank-accounts/${id}/disconnect`, { source });
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/bank-account-connections"] });
       toast({ title: t("success"), description: t("disconnected_successfully") });
     },
   });
@@ -218,13 +237,15 @@ export default function BankAccounts() {
               <BankAccountCard
                 key={account.id}
                 account={account}
-                sourceBalance={getSourceBalance(account.connectedSource)}
+                connections={getConnectionsForAccount(account.id)}
+                totalSourceBalance={getTotalSourceBalance(account.id)}
+                getSourceBalance={getSourceBalance}
                 allSources={allSources}
-                connectedSources={connectedSources}
+                connectedSourcesMap={connectedSourcesMap}
                 onEdit={() => setEditingAccount(account)}
                 onDelete={() => setDeletingAccount(account)}
                 onConnect={() => setConnectingAccountId(account.id)}
-                onDisconnect={() => disconnectMutation.mutate(account.id)}
+                onDisconnect={(source) => disconnectMutation.mutate({ id: account.id, source })}
                 onAddTransaction={() => setTxAccountId(account.id)}
                 onDeleteTransaction={(txId) => setDeletingTx({ id: txId, bankAccountId: account.id })}
                 t={t}
@@ -286,13 +307,15 @@ export default function BankAccounts() {
           <p className="text-muted-foreground mb-4">{t("select_source")}</p>
           <div className="space-y-2">
             {allSources.map((source) => {
-              const isUsed = connectedSources.has(source.id);
+              const connectedToAccountId = connectedSourcesMap.get(source.id);
+              const isUsedByOther = connectedToAccountId !== undefined && connectedToAccountId !== connectingAccountId;
+              const isAlreadyConnected = connectedToAccountId === connectingAccountId;
               return (
                 <Button
                   key={source.id}
                   variant="outline"
                   className="w-full justify-start gap-2"
-                  disabled={isUsed || connectMutation.isPending}
+                  disabled={isUsedByOther || isAlreadyConnected || connectMutation.isPending}
                   onClick={() =>
                     connectingAccountId && connectMutation.mutate({ id: connectingAccountId, source: source.id })
                   }
@@ -300,9 +323,14 @@ export default function BankAccounts() {
                 >
                   <Link2 className="h-4 w-4" />
                   {source.label}
-                  {isUsed && (
+                  {isUsedByOther && (
                     <Badge variant="secondary" className="text-xs">
-                      {t("connected_to")}
+                      {t("connected_to_other")}
+                    </Badge>
+                  )}
+                  {isAlreadyConnected && (
+                    <Badge variant="default" className="text-xs">
+                      {t("already_connected")}
                     </Badge>
                   )}
                 </Button>
@@ -349,9 +377,11 @@ export default function BankAccounts() {
 
 function BankAccountCard({
   account,
-  sourceBalance,
+  connections,
+  totalSourceBalance,
+  getSourceBalance,
   allSources,
-  connectedSources,
+  connectedSourcesMap,
   onEdit,
   onDelete,
   onConnect,
@@ -361,13 +391,15 @@ function BankAccountCard({
   t,
 }: {
   account: BankAccount;
-  sourceBalance: number;
+  connections: BankAccountConnection[];
+  totalSourceBalance: number;
+  getSourceBalance: (source: string) => number;
   allSources: { id: string; label: string }[];
-  connectedSources: Set<string>;
+  connectedSourcesMap: Map<string, number>;
   onEdit: () => void;
   onDelete: () => void;
   onConnect: () => void;
-  onDisconnect: () => void;
+  onDisconnect: (source: string) => void;
   onAddTransaction: () => void;
   onDeleteTransaction: (id: number) => void;
   t: (key: string) => string;
@@ -383,11 +415,11 @@ function BankAccountCard({
   const totalDeposits = transactions.reduce((sum, tx) => sum + (tx.type === "deposit" ? Number(tx.amount) : 0), 0);
   const totalWithdrawals = transactions.reduce((sum, tx) => sum + (tx.type === "withdrawal" ? Number(tx.amount) : 0), 0);
   const manualBalance = totalDeposits - totalWithdrawals;
-  const expectedBalance = sourceBalance + manualBalance;
+  const expectedBalance = totalSourceBalance + manualBalance;
 
-  const sourceName = account.connectedSource
-    ? allSources.find((s) => s.id === account.connectedSource)?.label || account.connectedSource
-    : null;
+  const getSourceLabel = (sourceId: string) => {
+    return allSources.find((s) => s.id === sourceId)?.label || sourceId;
+  };
 
   return (
     <Card className="overflow-visible" data-testid={`card-bank-account-${account.id}`}>
@@ -417,38 +449,52 @@ function BankAccountCard({
           </div>
         </div>
 
-        <div className="mb-4 p-3 rounded-md bg-muted/50 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Link2 className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">{t("connected_to")}:</span>
-            {sourceName ? (
-              <Badge data-testid={`badge-connection-${account.id}`}>{sourceName}</Badge>
-            ) : (
-              <span className="text-sm text-muted-foreground" data-testid={`text-not-connected-${account.id}`}>
-                {t("not_connected")}
-              </span>
-            )}
+        <div className="mb-4 p-3 rounded-md bg-muted/50">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-medium">{t("connected_sources")}:</span>
+            </div>
+            <Button size="sm" variant="outline" onClick={onConnect} data-testid={`button-connect-${account.id}`}>
+              <Plus className="h-3 w-3" />
+              {t("add_source")}
+            </Button>
           </div>
-          <div className="flex items-center gap-1">
-            {account.connectedSource ? (
-              <Button size="sm" variant="outline" onClick={onDisconnect} data-testid={`button-disconnect-${account.id}`}>
-                <Unlink className="h-3 w-3" />
-                {t("disconnect")}
-              </Button>
-            ) : (
-              <Button size="sm" variant="outline" onClick={onConnect} data-testid={`button-connect-${account.id}`}>
-                <Link2 className="h-3 w-3" />
-                {t("connect")}
-              </Button>
-            )}
-          </div>
+          {connections.length === 0 ? (
+            <span className="text-sm text-muted-foreground" data-testid={`text-not-connected-${account.id}`}>
+              {t("not_connected")}
+            </span>
+          ) : (
+            <div className="space-y-2">
+              {connections.map((conn) => (
+                <div key={conn.id} className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-md bg-background/50">
+                  <div className="flex items-center gap-2">
+                    <Badge data-testid={`badge-connection-${account.id}-${conn.source}`}>
+                      {getSourceLabel(conn.source)}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {t("balance")}: {getSourceBalance(conn.source).toLocaleString()}
+                    </span>
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => onDisconnect(conn.source)}
+                    data-testid={`button-disconnect-${account.id}-${conn.source}`}
+                  >
+                    <X className="h-3 w-3 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
           <div className="p-3 rounded-md bg-muted/30 text-center">
             <p className="text-xs text-muted-foreground">{t("system_balance")}</p>
             <p className="text-lg font-bold text-primary" data-testid={`text-source-balance-${account.id}`}>
-              {sourceBalance.toLocaleString()}
+              {totalSourceBalance.toLocaleString()}
             </p>
           </div>
           <div className="p-3 rounded-md bg-emerald-500/10 text-center">

@@ -79,7 +79,13 @@ export const bankAccounts = pgTable("bank_accounts", {
   bankName: text("bank_name").notNull(),
   accountNumber: text("account_number").notNull(),
   notes: text("notes"),
-  connectedSource: text("connected_source").unique(), // null | "main" | wallet name (e.g. "رعاية الوقف")
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const bankAccountConnections = pgTable("bank_account_connections", {
+  id: serial("id").primaryKey(),
+  bankAccountId: integer("bank_account_id").notNull().references(() => bankAccounts.id, { onDelete: "cascade" }),
+  source: text("source").notNull(), // "main" | wallet name (e.g. "رعاية الوقف")
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -107,6 +113,14 @@ export const paymentsRelations = relations(payments, ({ one }) => ({
 
 export const bankAccountsRelations = relations(bankAccounts, ({ many }) => ({
   transactions: many(bankTransactions),
+  connections: many(bankAccountConnections),
+}));
+
+export const bankAccountConnectionsRelations = relations(bankAccountConnections, ({ one }) => ({
+  bankAccount: one(bankAccounts, {
+    fields: [bankAccountConnections.bankAccountId],
+    references: [bankAccounts.id],
+  }),
 }));
 
 export const bankTransactionsRelations = relations(bankTransactions, ({ one }) => ({
@@ -123,6 +137,7 @@ export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true,
 export const insertShareholderSchema = createInsertSchema(shareholders).omit({ id: true, createdAt: true });
 export const insertDistributionSchema = createInsertSchema(distributions).omit({ id: true, createdAt: true });
 export const insertBankAccountSchema = createInsertSchema(bankAccounts).omit({ id: true, createdAt: true });
+export const insertBankAccountConnectionSchema = createInsertSchema(bankAccountConnections).omit({ id: true, createdAt: true });
 export const insertBankTransactionSchema = createInsertSchema(bankTransactions).omit({ id: true, createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
@@ -156,6 +171,10 @@ export type InsertDistribution = z.infer<typeof insertDistributionSchema>;
 // Bank Accounts
 export type BankAccount = typeof bankAccounts.$inferSelect;
 export type InsertBankAccount = z.infer<typeof insertBankAccountSchema>;
+
+// Bank Account Connections
+export type BankAccountConnection = typeof bankAccountConnections.$inferSelect;
+export type InsertBankAccountConnection = z.infer<typeof insertBankAccountConnectionSchema>;
 
 // Bank Transactions
 export type BankTransaction = typeof bankTransactions.$inferSelect;

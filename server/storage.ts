@@ -7,6 +7,7 @@ import {
   distributions,
   wallets,
   bankAccounts,
+  bankAccountConnections,
   bankTransactions,
   type Store,
   type InsertStore,
@@ -23,6 +24,7 @@ import {
   type InsertWallet,
   type BankAccount,
   type InsertBankAccount,
+  type BankAccountConnection,
   type BankTransaction,
   type InsertBankTransaction
 } from "@shared/schema";
@@ -67,8 +69,12 @@ export interface IStorage {
   createBankAccount(account: InsertBankAccount): Promise<BankAccount>;
   updateBankAccount(id: number, updates: Partial<InsertBankAccount>): Promise<BankAccount>;
   deleteBankAccount(id: number): Promise<void>;
-  connectBankAccount(id: number, source: string): Promise<BankAccount>;
-  disconnectBankAccount(id: number): Promise<BankAccount>;
+
+  // Bank Account Connections (multi-source)
+  getBankAccountConnections(bankAccountId: number): Promise<BankAccountConnection[]>;
+  getAllBankAccountConnections(): Promise<BankAccountConnection[]>;
+  addBankAccountConnection(bankAccountId: number, source: string): Promise<BankAccountConnection>;
+  removeBankAccountConnection(bankAccountId: number, source: string): Promise<void>;
 
   // Bank Transactions
   getBankTransactions(bankAccountId: number): Promise<BankTransaction[]>;
@@ -360,18 +366,33 @@ export class DatabaseStorage implements IStorage {
     await db.delete(bankAccounts).where(eq(bankAccounts.id, id));
   }
 
-  async connectBankAccount(id: number, source: string): Promise<BankAccount> {
-    const existingConnection = await db.select().from(bankAccounts).where(eq(bankAccounts.connectedSource, source));
-    if (existingConnection.length > 0 && existingConnection[0].id !== id) {
-      throw new Error(`Source "${source}" is already connected to another bank account`);
-    }
-    const [updated] = await db.update(bankAccounts).set({ connectedSource: source }).where(eq(bankAccounts.id, id)).returning();
-    return updated;
+  async getBankAccountConnections(bankAccountId: number): Promise<BankAccountConnection[]> {
+    return await db.select().from(bankAccountConnections).where(eq(bankAccountConnections.bankAccountId, bankAccountId)).orderBy(bankAccountConnections.createdAt);
   }
 
-  async disconnectBankAccount(id: number): Promise<BankAccount> {
-    const [updated] = await db.update(bankAccounts).set({ connectedSource: null }).where(eq(bankAccounts.id, id)).returning();
-    return updated;
+  async getAllBankAccountConnections(): Promise<BankAccountConnection[]> {
+    return await db.select().from(bankAccountConnections).orderBy(bankAccountConnections.createdAt);
+  }
+
+  async addBankAccountConnection(bankAccountId: number, source: string): Promise<BankAccountConnection> {
+    const existing = await db.select().from(bankAccountConnections).where(eq(bankAccountConnections.source, source));
+    if (existing.length > 0) {
+      throw new Error(`Source "${source}" is already connected to another bank account`);
+    }
+    const existingForAccount = await db.select().from(bankAccountConnections).where(
+      and(eq(bankAccountConnections.bankAccountId, bankAccountId), eq(bankAccountConnections.source, source))
+    );
+    if (existingForAccount.length > 0) {
+      throw new Error(`Source "${source}" is already connected to this account`);
+    }
+    const [connection] = await db.insert(bankAccountConnections).values({ bankAccountId, source }).returning();
+    return connection;
+  }
+
+  async removeBankAccountConnection(bankAccountId: number, source: string): Promise<void> {
+    await db.delete(bankAccountConnections).where(
+      and(eq(bankAccountConnections.bankAccountId, bankAccountId), eq(bankAccountConnections.source, source))
+    );
   }
 
   // Bank Transactions
@@ -391,6 +412,7 @@ export class DatabaseStorage implements IStorage {
   // Admin: Clear all data (preserves users)
   async clearAllData(): Promise<void> {
     await db.delete(bankTransactions);
+    await db.delete(bankAccountConnections);
     await db.delete(bankAccounts);
     await db.delete(distributions);
     await db.delete(expenses);

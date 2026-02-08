@@ -826,7 +826,7 @@ export async function registerRoutes(
       if (!bankName || !accountNumber) {
         return res.status(400).json({ message: "Bank name and account number are required" });
       }
-      const account = await storage.createBankAccount({ bankName, accountNumber, notes: notes || null, connectedSource: null });
+      const account = await storage.createBankAccount({ bankName, accountNumber, notes: notes || null });
       res.status(201).json(account);
     } catch (err) {
       console.error("Error creating bank account:", err);
@@ -855,12 +855,32 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/bank-accounts/:id/connections", isAuthenticated, canView, async (req, res) => {
+    try {
+      const connections = await storage.getBankAccountConnections(Number(req.params.id));
+      res.json(connections);
+    } catch (err) {
+      console.error("Error fetching connections:", err);
+      res.status(500).json({ message: "Failed to fetch connections" });
+    }
+  });
+
+  app.get("/api/bank-account-connections", isAuthenticated, canView, async (req, res) => {
+    try {
+      const connections = await storage.getAllBankAccountConnections();
+      res.json(connections);
+    } catch (err) {
+      console.error("Error fetching all connections:", err);
+      res.status(500).json({ message: "Failed to fetch connections" });
+    }
+  });
+
   app.post("/api/bank-accounts/:id/connect", isAuthenticated, canEdit, async (req, res) => {
     try {
       const { source } = req.body;
       if (!source) return res.status(400).json({ message: "Source is required" });
-      const updated = await storage.connectBankAccount(Number(req.params.id), source);
-      res.json(updated);
+      const connection = await storage.addBankAccountConnection(Number(req.params.id), source);
+      res.json(connection);
     } catch (err: any) {
       console.error("Error connecting bank account:", err);
       res.status(400).json({ message: err.message || "Failed to connect" });
@@ -869,8 +889,10 @@ export async function registerRoutes(
 
   app.post("/api/bank-accounts/:id/disconnect", isAuthenticated, canEdit, async (req, res) => {
     try {
-      const updated = await storage.disconnectBankAccount(Number(req.params.id));
-      res.json(updated);
+      const { source } = req.body;
+      if (!source) return res.status(400).json({ message: "Source is required" });
+      await storage.removeBankAccountConnection(Number(req.params.id), source);
+      res.json({ message: "Disconnected" });
     } catch (err) {
       console.error("Error disconnecting bank account:", err);
       res.status(500).json({ message: "Failed to disconnect" });
