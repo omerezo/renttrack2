@@ -397,6 +397,211 @@ export function generateAnnualReportPDF(data: AnnualReportData): InstanceType<ty
   return doc;
 }
 
+interface BankAccountReportData {
+  appTitle: string;
+  reportTitle: string;
+  printedOn: string;
+  accounts: Array<{
+    bankName: string;
+    accountNumber: string;
+    notes: string;
+    connectedSources: string[];
+    systemBalance: number;
+    totalDeposits: number;
+    totalWithdrawals: number;
+    expectedBalance: number;
+    transactions: Array<{
+      date: string;
+      type: string;
+      description: string;
+      amount: number;
+    }>;
+  }>;
+  labels: {
+    bankName: string;
+    accountNumber: string;
+    notes: string;
+    connectedSources: string;
+    systemBalance: string;
+    totalDeposits: string;
+    totalWithdrawals: string;
+    expectedBalance: string;
+    date: string;
+    type: string;
+    description: string;
+    amount: string;
+    deposit: string;
+    withdrawal: string;
+    transactions: string;
+    noTransactions: string;
+  };
+}
+
+export function generateBankAccountsPDF(data: BankAccountReportData): InstanceType<typeof PDFDocument> {
+  const doc = new PDFDocument({ 
+    size: 'A4', 
+    margin: 40,
+    bufferPages: true
+  });
+
+  const amiriFont = path.join(FONT_PATH, 'Amiri-Regular.ttf');
+  const amiriBold = path.join(FONT_PATH, 'Amiri-Bold.ttf');
+  
+  let useAmiri = false;
+  try {
+    if (fs.existsSync(amiriFont) && fs.existsSync(amiriBold)) {
+      doc.registerFont('Amiri', amiriFont);
+      doc.registerFont('Amiri-Bold', amiriBold);
+      useAmiri = true;
+    }
+  } catch (e) {
+    console.log('Using default font - Arabic fonts not available:', e);
+  }
+  
+  const fontRegular = useAmiri ? 'Amiri' : 'Helvetica';
+  const fontBold = useAmiri ? 'Amiri-Bold' : 'Helvetica-Bold';
+
+  addLogo(doc);
+
+  const p = processArabicForPDF;
+  const isArabic = isArabicText(data.appTitle);
+  const pageWidth = doc.page.width - 80;
+  
+  doc.font(fontBold).fontSize(20).text(p(data.appTitle), { align: 'center' });
+  doc.moveDown(0.3);
+  doc.font(fontRegular).fontSize(15).text(p(data.reportTitle), { align: 'center' });
+  doc.moveDown(0.3);
+  doc.fontSize(11).fillColor('#666').text(p(data.printedOn), { align: 'center' });
+  doc.fillColor('#000');
+  
+  doc.moveDown(1);
+  doc.moveTo(40, doc.y).lineTo(555, doc.y).stroke('#ccc');
+  doc.moveDown(1);
+
+  data.accounts.forEach((account, accountIdx) => {
+    if (accountIdx > 0) {
+      if (doc.y > 600) doc.addPage();
+      else doc.moveDown(1.5);
+    }
+
+    doc.font(fontBold).fontSize(14).fillColor('#1B4332');
+    doc.text(p(`${account.bankName} - ${account.accountNumber}`), { align: isArabic ? 'right' : 'left' });
+    doc.fillColor('#000');
+    
+    if (account.notes) {
+      doc.font(fontRegular).fontSize(9).fillColor('#666');
+      doc.text(p(account.notes), { align: isArabic ? 'right' : 'left' });
+      doc.fillColor('#000');
+    }
+    doc.moveDown(0.5);
+
+    if (account.connectedSources.length > 0) {
+      doc.font(fontRegular).fontSize(10).fillColor('#666');
+      doc.text(p(`${data.labels.connectedSources}: ${account.connectedSources.join(', ')}`), { align: isArabic ? 'right' : 'left' });
+      doc.fillColor('#000');
+      doc.moveDown(0.5);
+    }
+
+    const summaryY = doc.y;
+    const boxWidth = (pageWidth - 30) / 4;
+    
+    let summaryItems = [
+      { label: p(data.labels.systemBalance), value: account.systemBalance.toLocaleString(), color: '#1B4332' },
+      { label: p(data.labels.totalDeposits), value: account.totalDeposits.toLocaleString(), color: '#059669' },
+      { label: p(data.labels.totalWithdrawals), value: account.totalWithdrawals.toLocaleString(), color: '#B91C1C' },
+      { label: p(data.labels.expectedBalance), value: account.expectedBalance.toLocaleString(), color: account.expectedBalance >= 0 ? '#1B4332' : '#B91C1C' }
+    ];
+    
+    if (isArabic) summaryItems = summaryItems.reverse();
+
+    summaryItems.forEach((item, i) => {
+      const x = 40 + (i * (boxWidth + 10));
+      doc.font(fontRegular).fontSize(9).fillColor('#666').text(item.label, x, summaryY, { width: boxWidth, align: 'center' });
+      doc.font(fontBold).fontSize(13).fillColor(item.color).text(item.value, x, summaryY + 14, { width: boxWidth, align: 'center' });
+    });
+    doc.fillColor('#000');
+    doc.y = summaryY + 40;
+    doc.moveDown(0.5);
+
+    if (account.transactions.length > 0) {
+      doc.font(fontBold).fontSize(10).text(p(data.labels.transactions), { align: isArabic ? 'right' : 'left' });
+      doc.moveDown(0.3);
+
+      let colWidths = [70, 60, 200, 80];
+      let headers = [
+        p(data.labels.date),
+        p(data.labels.type),
+        p(data.labels.description),
+        p(data.labels.amount)
+      ];
+
+      if (isArabic) {
+        headers = headers.reverse();
+        colWidths = colWidths.reverse();
+      }
+
+      let y = doc.y;
+      doc.font(fontBold).fontSize(8).fillColor('#333');
+      doc.rect(40, y - 3, pageWidth + 20, 18).fill('#f5f5f5');
+      doc.fillColor('#333');
+      
+      let x = 43;
+      headers.forEach((header, i) => {
+        doc.text(header, x, y, { width: colWidths[i], align: 'center' });
+        x += colWidths[i] + 5;
+      });
+
+      y += 20;
+      doc.font(fontRegular).fontSize(8);
+
+      account.transactions.forEach((tx, idx) => {
+        if (y > 750) {
+          doc.addPage();
+          y = 50;
+        }
+
+        if (idx % 2 === 0) {
+          doc.rect(40, y - 3, pageWidth + 20, 16).fill('#fafafa');
+        }
+        doc.fillColor('#000');
+
+        x = 43;
+        const typeLabel = tx.type === 'deposit' ? data.labels.deposit : data.labels.withdrawal;
+        let values = [
+          tx.date,
+          p(typeLabel),
+          p(tx.description.length > 40 ? tx.description.substring(0, 40) + '...' : tx.description),
+          `${tx.type === 'deposit' ? '+' : '-'}${tx.amount.toLocaleString()}`
+        ];
+
+        if (isArabic) values = values.reverse();
+
+        const amountColor = tx.type === 'deposit' ? '#059669' : '#B91C1C';
+
+        values.forEach((val, i) => {
+          const isAmountCol = isArabic ? i === 0 : i === 3;
+          if (isAmountCol) doc.fillColor(amountColor);
+          doc.text(String(val), x, y, { width: colWidths[i], align: 'center' });
+          if (isAmountCol) doc.fillColor('#000');
+          x += colWidths[i] + 5;
+        });
+
+        y += 16;
+      });
+      doc.y = y;
+    } else {
+      doc.font(fontRegular).fontSize(9).fillColor('#666');
+      doc.text(p(data.labels.noTransactions), { align: 'center' });
+      doc.fillColor('#000');
+    }
+
+    doc.moveDown(0.5);
+    doc.moveTo(40, doc.y).lineTo(555, doc.y).stroke('#eee');
+  });
+
+  return doc;
+}
+
 interface LedgerReportData {
   yearLabel: string;
   appTitle: string;

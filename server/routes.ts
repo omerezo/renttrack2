@@ -8,7 +8,7 @@ import { z } from "zod";
 import { db } from "./db";
 import { eq, sql, and, desc } from "drizzle-orm";
 import { stores, payments } from "@shared/schema";
-import { generateMonthlyReportPDF, generateAnnualReportPDF, generateLedgerPDF } from "./pdfGenerator";
+import { generateMonthlyReportPDF, generateAnnualReportPDF, generateLedgerPDF, generateBankAccountsPDF } from "./pdfGenerator";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -195,6 +195,34 @@ export async function registerRoutes(
       res.status(201).json(wallet);
     } catch (err) {
       res.status(400).json({ message: "Invalid wallet data" });
+    }
+  });
+
+  app.put("/api/wallets/:id", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      const wallet = await storage.getWallet(Number(req.params.id));
+      if (!wallet) return res.status(404).json({ message: "Wallet not found" });
+      if (!wallet.isCustom) return res.status(403).json({ message: "Cannot edit predefined wallets" });
+      const { name } = req.body;
+      if (!name || !name.trim()) return res.status(400).json({ message: "Wallet name is required" });
+      const updated = await storage.updateWallet(wallet.id, { name: name.trim() });
+      res.json(updated);
+    } catch (err) {
+      console.error("Error updating wallet:", err);
+      res.status(500).json({ message: "Failed to update wallet" });
+    }
+  });
+
+  app.delete("/api/wallets/:id", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      const wallet = await storage.getWallet(Number(req.params.id));
+      if (!wallet) return res.status(404).json({ message: "Wallet not found" });
+      if (!wallet.isCustom) return res.status(403).json({ message: "Cannot delete predefined wallets" });
+      await storage.deleteWallet(wallet.id);
+      res.json({ message: "Wallet deleted" });
+    } catch (err) {
+      console.error("Error deleting wallet:", err);
+      res.status(500).json({ message: "Failed to delete wallet" });
     }
   });
 
@@ -795,6 +823,146 @@ export async function registerRoutes(
       doc.end();
     } catch (err) {
       console.error("Error generating ledger PDF:", err);
+      res.status(500).json({ message: "Failed to generate PDF" });
+    }
+  });
+
+  // === Bank Accounts PDF Export ===
+  app.get("/api/bank-accounts/export-pdf", isAuthenticated, canView, async (req, res) => {
+    try {
+      const lang = (req.query.lang as string) || 'en';
+      const t = (key: string) => {
+        const translations: Record<string, Record<string, string>> = {
+          en: {
+            app_title: "Elobied Waqf Management",
+            bank_accounts_report: "Bank Accounts Report",
+            printed_on: "Printed on",
+            bank_name: "Bank Name",
+            account_number: "Account Number",
+            notes: "Notes",
+            connected_sources: "Connected Sources",
+            system_balance: "System Balance",
+            total_deposits: "Total Deposits",
+            total_withdrawals: "Total Withdrawals",
+            expected_balance: "Expected Balance",
+            date: "Date",
+            type: "Type",
+            description: "Description",
+            amount: "Amount",
+            deposit: "Deposit",
+            withdrawal: "Withdrawal",
+            transactions: "Manual Transactions",
+            no_transactions: "No transactions",
+            main_system: "Main System (Rent)",
+          },
+          ar: {
+            app_title: "إدارة اوقاف سوار الذهب بالابيض",
+            bank_accounts_report: "تقرير الحسابات البنكية",
+            printed_on: "طُبع في",
+            bank_name: "اسم البنك",
+            account_number: "رقم الحساب",
+            notes: "ملاحظات",
+            connected_sources: "المصادر المتصلة",
+            system_balance: "رصيد النظام",
+            total_deposits: "إجمالي الإيداعات",
+            total_withdrawals: "إجمالي السحوبات",
+            expected_balance: "الرصيد المتوقع",
+            date: "التاريخ",
+            type: "النوع",
+            description: "الوصف",
+            amount: "المبلغ",
+            deposit: "إيداع",
+            withdrawal: "سحب",
+            transactions: "المعاملات اليدوية",
+            no_transactions: "لا توجد معاملات",
+            main_system: "النظام الرئيسي (الإيجارات)",
+          }
+        };
+        return (translations[lang] || translations['en'])[key] || key;
+      };
+
+      const allAccounts = await storage.getBankAccounts();
+      const allConnectionsList = await storage.getAllBankAccountConnections();
+      
+      const allPayments = await storage.getPayments();
+      const allExpenses = await storage.getExpenses();
+      const totalPayments = allPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+      const totalMainExpenses = allExpenses
+        .filter((e) => e.walletType === 'general' || e.walletType === 'operational')
+        .reduce((sum, e) => sum + Number(e.amount), 0);
+      const mainBalance = totalPayments - totalMainExpenses;
+
+      const getSourceBalance = (source: string): number => {
+        if (source === "main") return mainBalance;
+        const walletExpenses = allExpenses.filter(e => e.walletType === source);
+        const totalAllocated = walletExpenses.reduce((sum, e) => sum + (e.status === 'allocated' ? Number(e.amount) : 0), 0);
+        const totalConsumed = walletExpenses.reduce((sum, e) => sum + (e.status === 'consumed' ? Number(e.amount) : 0), 0);
+        return totalAllocated - totalConsumed;
+      };
+
+      const getSourceLabel = (source: string): string => {
+        if (source === "main") return t("main_system");
+        return source;
+      };
+
+      const accountsData = await Promise.all(allAccounts.map(async (account) => {
+        const connections = allConnectionsList.filter(c => c.bankAccountId === account.id);
+        const transactions = await storage.getBankTransactions(account.id);
+        const totalDeposits = transactions.reduce((sum, tx) => sum + (tx.type === 'deposit' ? Number(tx.amount) : 0), 0);
+        const totalWithdrawals = transactions.reduce((sum, tx) => sum + (tx.type === 'withdrawal' ? Number(tx.amount) : 0), 0);
+        const systemBalance = connections.reduce((sum, c) => sum + getSourceBalance(c.source), 0);
+        
+        return {
+          bankName: account.bankName,
+          accountNumber: account.accountNumber,
+          notes: account.notes || '',
+          connectedSources: connections.map(c => getSourceLabel(c.source)),
+          systemBalance,
+          totalDeposits,
+          totalWithdrawals,
+          expectedBalance: systemBalance + totalDeposits - totalWithdrawals,
+          transactions: transactions.map(tx => ({
+            date: tx.date ? new Date(tx.date).toLocaleDateString() : '',
+            type: tx.type,
+            description: tx.description,
+            amount: Number(tx.amount),
+          })),
+        };
+      }));
+
+      const now = new Date();
+      const doc = generateBankAccountsPDF({
+        appTitle: t("app_title"),
+        reportTitle: t("bank_accounts_report"),
+        printedOn: `${t("printed_on")}: ${now.toLocaleDateString(lang === 'ar' ? 'ar-SD' : 'en-US')}`,
+        accounts: accountsData,
+        labels: {
+          bankName: t("bank_name"),
+          accountNumber: t("account_number"),
+          notes: t("notes"),
+          connectedSources: t("connected_sources"),
+          systemBalance: t("system_balance"),
+          totalDeposits: t("total_deposits"),
+          totalWithdrawals: t("total_withdrawals"),
+          expectedBalance: t("expected_balance"),
+          date: t("date"),
+          type: t("type"),
+          description: t("description"),
+          amount: t("amount"),
+          deposit: t("deposit"),
+          withdrawal: t("withdrawal"),
+          transactions: t("transactions"),
+          noTransactions: t("no_transactions"),
+        }
+      });
+
+      const filename = `bank_accounts_report.pdf`;
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (err) {
+      console.error("Error generating bank accounts PDF:", err);
       res.status(500).json({ message: "Failed to generate PDF" });
     }
   });

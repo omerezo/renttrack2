@@ -4,12 +4,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertExpenseSchema, type InsertExpense } from "@shared/schema";
-import { Loader2, Plus, Trash2, Wallet, Printer } from "lucide-react";
+import { Loader2, Plus, Trash2, Wallet, Printer, Pencil } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
@@ -21,6 +21,7 @@ import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 
 export default function Expenses() {
   const { t, i18n } = useTranslation();
+  const { toast } = useToast();
   const { data: expenses, isLoading } = useExpenses();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isWalletOpen, setIsWalletOpen] = useState(false);
@@ -33,6 +34,9 @@ export default function Expenses() {
     staleTime: 0,
   });
 
+  const [editingWallet, setEditingWallet] = useState<{ id: number; name: string } | null>(null);
+  const [deletingWallet, setDeletingWallet] = useState<{ id: number; name: string } | null>(null);
+
   const createWalletMutation = useMutation({
     mutationFn: async (name: string) => {
       const res = await apiRequest("POST", "/api/wallets", { name, isCustom: true });
@@ -43,14 +47,44 @@ export default function Expenses() {
     }
   });
 
+  const updateWalletMutation = useMutation({
+    mutationFn: async ({ id, name }: { id: number; name: string }) => {
+      const res = await apiRequest("PUT", `/api/wallets/${id}`, { name });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
+      toast({ title: t("success"), description: t("wallet_updated") });
+      setEditingWallet(null);
+    },
+  });
+
+  const deleteWalletMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/wallets/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
+      toast({ title: t("success"), description: t("wallet_deleted") });
+      setDeletingWallet(null);
+      setSelectedWallet("general");
+    },
+  });
+
   const wallets = useMemo(() => {
-    const base: { id: string; name: string; percentage?: number }[] = [
+    const base: { id: string; name: string; percentage?: number; dbId?: number; isCustom?: boolean }[] = [
       { id: "general", name: t("general_wallet") },
       { id: "رعاية الوقف", name: "رعاية الوقف", percentage: 5 },
       { id: "وقف مسجد الأبيض", name: "وقف مسجد الأبيض", percentage: 14.8259375 },
       { id: "وقف المسجد الإسلامي", name: "وقف المسجد الإسلامي", percentage: 19.76791667 }
     ];
-    const custom = (Array.isArray(customWallets) ? customWallets : []).map((w: any) => ({ id: w.name as string, name: w.name as string, percentage: undefined as number | undefined }));
+    const custom = (Array.isArray(customWallets) ? customWallets : []).map((w: any) => ({
+      id: w.name as string,
+      name: w.name as string,
+      percentage: undefined as number | undefined,
+      dbId: w.id as number,
+      isCustom: true,
+    }));
     return [...base, ...custom];
   }, [t, customWallets]);
 
@@ -221,15 +255,37 @@ export default function Expenses() {
             <h1 className="text-3xl font-bold font-display text-foreground">{t("wallets")}</h1>
             <div className="flex flex-wrap gap-2 mt-4">
               {wallets.map(w => (
-                <Button 
-                  key={w.id}
-                  variant={selectedWallet === w.id ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setSelectedWallet(w.id)}
-                  className="font-arabic"
-                >
-                  {w.name}
-                </Button>
+                <div key={w.id} className="flex items-center gap-0.5">
+                  <Button 
+                    variant={selectedWallet === w.id ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSelectedWallet(w.id)}
+                    className="font-arabic"
+                    data-testid={`button-wallet-${w.id}`}
+                  >
+                    {w.name}
+                  </Button>
+                  {w.isCustom && w.dbId && (
+                    <>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={(e) => { e.stopPropagation(); setEditingWallet({ id: w.dbId!, name: w.name }); }}
+                        data-testid={`button-edit-wallet-${w.dbId}`}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={(e) => { e.stopPropagation(); setDeletingWallet({ id: w.dbId!, name: w.name }); }}
+                        data-testid={`button-delete-wallet-${w.dbId}`}
+                      >
+                        <Trash2 className="h-3 w-3 text-destructive" />
+                      </Button>
+                    </>
+                  )}
+                </div>
               ))}
               {isLoadingWallets && <Loader2 className="h-4 w-4 animate-spin" data-testid="loader-wallets" />}
               <Button variant="ghost" size="sm" onClick={() => setIsWalletOpen(true)} className="border-dashed border-2" data-testid="button-add-wallet"><Plus className="h-4 w-4 mr-1" /> {t("add_wallet")}</Button>
@@ -330,8 +386,84 @@ export default function Expenses() {
             </div>
           </DialogContent>
         </Dialog>
+
+        {editingWallet && (
+          <EditWalletDialog
+            wallet={editingWallet}
+            onClose={() => setEditingWallet(null)}
+            onSave={(name) => updateWalletMutation.mutate({ id: editingWallet.id, name })}
+            isPending={updateWalletMutation.isPending}
+            t={t}
+          />
+        )}
+
+        <Dialog open={!!deletingWallet} onOpenChange={() => setDeletingWallet(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("delete_wallet")}</DialogTitle>
+              <DialogDescription>{t("confirm_delete_wallet")}</DialogDescription>
+            </DialogHeader>
+            <p className="font-medium font-arabic">{deletingWallet?.name}</p>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setDeletingWallet(null)} data-testid="button-cancel-delete-wallet">
+                {t("cancel")}
+              </Button>
+              <Button variant="destructive" onClick={() => {
+                if (deletingWallet) deleteWalletMutation.mutate(deletingWallet.id);
+              }} disabled={deleteWalletMutation.isPending} data-testid="button-confirm-delete-wallet">
+                {deleteWalletMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                {t("delete")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </Layout>
+  );
+}
+
+function EditWalletDialog({
+  wallet,
+  onClose,
+  onSave,
+  isPending,
+  t,
+}: {
+  wallet: { id: number; name: string };
+  onClose: () => void;
+  onSave: (name: string) => void;
+  isPending: boolean;
+  t: (key: string) => string;
+}) {
+  const [name, setName] = useState(wallet.name);
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("edit_wallet")}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">{t("wallet_name")}</label>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="font-arabic"
+              data-testid="input-edit-wallet-name"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button onClick={() => {
+            if (name.trim()) onSave(name.trim());
+          }} disabled={isPending || !name.trim()} data-testid="button-save-wallet">
+            {isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            {t("save")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

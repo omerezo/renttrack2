@@ -53,7 +53,10 @@ export interface IStorage {
 
   // Wallets
   getWallets(): Promise<WalletEntity[]>;
+  getWallet(id: number): Promise<WalletEntity | undefined>;
   createWallet(wallet: InsertWallet): Promise<WalletEntity>;
+  updateWallet(id: number, data: Partial<InsertWallet>): Promise<WalletEntity>;
+  deleteWallet(id: number): Promise<void>;
 
   // Shareholders
   getShareholders(): Promise<Shareholder[]>;
@@ -279,9 +282,23 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(wallets);
   }
 
+  async getWallet(id: number): Promise<WalletEntity | undefined> {
+    const [wallet] = await db.select().from(wallets).where(eq(wallets.id, id));
+    return wallet;
+  }
+
   async createWallet(insertWallet: InsertWallet): Promise<WalletEntity> {
     const [wallet] = await db.insert(wallets).values(insertWallet).returning();
     return wallet;
+  }
+
+  async updateWallet(id: number, data: Partial<InsertWallet>): Promise<WalletEntity> {
+    const [updated] = await db.update(wallets).set(data).where(eq(wallets.id, id)).returning();
+    return updated;
+  }
+
+  async deleteWallet(id: number): Promise<void> {
+    await db.delete(wallets).where(eq(wallets.id, id));
   }
 
   // Shareholders

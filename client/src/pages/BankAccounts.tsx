@@ -35,11 +35,12 @@ import {
   Landmark,
   Loader2,
   X,
+  FileDown,
 } from "lucide-react";
 import type { BankAccount, BankAccountConnection, BankTransaction } from "@shared/schema";
 
 export default function BankAccounts() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -216,10 +217,22 @@ export default function BankAccounts() {
             </h1>
             <p className="text-muted-foreground mt-1">{t("bank_accounts_desc")}</p>
           </div>
-          <Button onClick={() => setIsAddOpen(true)} data-testid="button-add-bank-account">
-            <Plus className="h-4 w-4" />
-            {t("add_bank_account")}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                window.open(`/api/bank-accounts/export-pdf?lang=${i18n.language}`, '_blank');
+              }}
+              data-testid="button-export-bank-pdf"
+            >
+              <FileDown className="h-4 w-4" />
+              {t("export_pdf")}
+            </Button>
+            <Button onClick={() => setIsAddOpen(true)} data-testid="button-add-bank-account">
+              <Plus className="h-4 w-4" />
+              {t("add_bank_account")}
+            </Button>
+          </div>
         </div>
 
         {isLoading ? (
