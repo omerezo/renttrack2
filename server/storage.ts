@@ -6,6 +6,8 @@ import {
   shareholders,
   distributions,
   wallets,
+  bankAccounts,
+  bankTransactions,
   type Store,
   type InsertStore,
   type Payment,
@@ -18,7 +20,11 @@ import {
   type InsertDistribution,
   type DashboardStats,
   type WalletEntity,
-  type InsertWallet
+  type InsertWallet,
+  type BankAccount,
+  type InsertBankAccount,
+  type BankTransaction,
+  type InsertBankTransaction
 } from "@shared/schema";
 import { eq, desc, sql, and } from "drizzle-orm";
 
@@ -54,6 +60,20 @@ export interface IStorage {
   // Distributions
   getDistributions(): Promise<Distribution[]>;
   createDistribution(distribution: InsertDistribution): Promise<Distribution>;
+
+  // Bank Accounts
+  getBankAccounts(): Promise<BankAccount[]>;
+  getBankAccount(id: number): Promise<BankAccount | undefined>;
+  createBankAccount(account: InsertBankAccount): Promise<BankAccount>;
+  updateBankAccount(id: number, updates: Partial<InsertBankAccount>): Promise<BankAccount>;
+  deleteBankAccount(id: number): Promise<void>;
+  connectBankAccount(id: number, source: string): Promise<BankAccount>;
+  disconnectBankAccount(id: number): Promise<BankAccount>;
+
+  // Bank Transactions
+  getBankTransactions(bankAccountId: number): Promise<BankTransaction[]>;
+  createBankTransaction(transaction: InsertBankTransaction): Promise<BankTransaction>;
+  deleteBankTransaction(id: number): Promise<void>;
 
   // Stats
   getDashboardStats(): Promise<DashboardStats>;
@@ -316,9 +336,62 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  // Bank Accounts
+  async getBankAccounts(): Promise<BankAccount[]> {
+    return await db.select().from(bankAccounts).orderBy(desc(bankAccounts.createdAt));
+  }
+
+  async getBankAccount(id: number): Promise<BankAccount | undefined> {
+    const [account] = await db.select().from(bankAccounts).where(eq(bankAccounts.id, id));
+    return account;
+  }
+
+  async createBankAccount(insertAccount: InsertBankAccount): Promise<BankAccount> {
+    const [account] = await db.insert(bankAccounts).values(insertAccount).returning();
+    return account;
+  }
+
+  async updateBankAccount(id: number, updates: Partial<InsertBankAccount>): Promise<BankAccount> {
+    const [updated] = await db.update(bankAccounts).set(updates).where(eq(bankAccounts.id, id)).returning();
+    return updated;
+  }
+
+  async deleteBankAccount(id: number): Promise<void> {
+    await db.delete(bankAccounts).where(eq(bankAccounts.id, id));
+  }
+
+  async connectBankAccount(id: number, source: string): Promise<BankAccount> {
+    const existingConnection = await db.select().from(bankAccounts).where(eq(bankAccounts.connectedSource, source));
+    if (existingConnection.length > 0 && existingConnection[0].id !== id) {
+      throw new Error(`Source "${source}" is already connected to another bank account`);
+    }
+    const [updated] = await db.update(bankAccounts).set({ connectedSource: source }).where(eq(bankAccounts.id, id)).returning();
+    return updated;
+  }
+
+  async disconnectBankAccount(id: number): Promise<BankAccount> {
+    const [updated] = await db.update(bankAccounts).set({ connectedSource: null }).where(eq(bankAccounts.id, id)).returning();
+    return updated;
+  }
+
+  // Bank Transactions
+  async getBankTransactions(bankAccountId: number): Promise<BankTransaction[]> {
+    return await db.select().from(bankTransactions).where(eq(bankTransactions.bankAccountId, bankAccountId)).orderBy(desc(bankTransactions.date));
+  }
+
+  async createBankTransaction(insertTransaction: InsertBankTransaction): Promise<BankTransaction> {
+    const [transaction] = await db.insert(bankTransactions).values(insertTransaction).returning();
+    return transaction;
+  }
+
+  async deleteBankTransaction(id: number): Promise<void> {
+    await db.delete(bankTransactions).where(eq(bankTransactions.id, id));
+  }
+
   // Admin: Clear all data (preserves users)
   async clearAllData(): Promise<void> {
-    // Delete in order to respect foreign key constraints
+    await db.delete(bankTransactions);
+    await db.delete(bankAccounts);
     await db.delete(distributions);
     await db.delete(expenses);
     await db.delete(payments);

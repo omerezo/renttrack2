@@ -799,6 +799,124 @@ export async function registerRoutes(
     }
   });
 
+  // === Bank Accounts ===
+  app.get("/api/bank-accounts", isAuthenticated, canView, async (req, res) => {
+    try {
+      const accounts = await storage.getBankAccounts();
+      res.json(accounts);
+    } catch (err) {
+      console.error("Error fetching bank accounts:", err);
+      res.status(500).json({ message: "Failed to fetch bank accounts" });
+    }
+  });
+
+  app.get("/api/bank-accounts/:id", isAuthenticated, canView, async (req, res) => {
+    try {
+      const account = await storage.getBankAccount(Number(req.params.id));
+      if (!account) return res.status(404).json({ message: "Bank account not found" });
+      res.json(account);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch bank account" });
+    }
+  });
+
+  app.post("/api/bank-accounts", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      const { bankName, accountNumber, notes } = req.body;
+      if (!bankName || !accountNumber) {
+        return res.status(400).json({ message: "Bank name and account number are required" });
+      }
+      const account = await storage.createBankAccount({ bankName, accountNumber, notes: notes || null, connectedSource: null });
+      res.status(201).json(account);
+    } catch (err) {
+      console.error("Error creating bank account:", err);
+      res.status(500).json({ message: "Failed to create bank account" });
+    }
+  });
+
+  app.put("/api/bank-accounts/:id", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      const { bankName, accountNumber, notes } = req.body;
+      const updated = await storage.updateBankAccount(Number(req.params.id), { bankName, accountNumber, notes });
+      res.json(updated);
+    } catch (err) {
+      console.error("Error updating bank account:", err);
+      res.status(500).json({ message: "Failed to update bank account" });
+    }
+  });
+
+  app.delete("/api/bank-accounts/:id", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      await storage.deleteBankAccount(Number(req.params.id));
+      res.json({ message: "Bank account deleted" });
+    } catch (err) {
+      console.error("Error deleting bank account:", err);
+      res.status(500).json({ message: "Failed to delete bank account" });
+    }
+  });
+
+  app.post("/api/bank-accounts/:id/connect", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      const { source } = req.body;
+      if (!source) return res.status(400).json({ message: "Source is required" });
+      const updated = await storage.connectBankAccount(Number(req.params.id), source);
+      res.json(updated);
+    } catch (err: any) {
+      console.error("Error connecting bank account:", err);
+      res.status(400).json({ message: err.message || "Failed to connect" });
+    }
+  });
+
+  app.post("/api/bank-accounts/:id/disconnect", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      const updated = await storage.disconnectBankAccount(Number(req.params.id));
+      res.json(updated);
+    } catch (err) {
+      console.error("Error disconnecting bank account:", err);
+      res.status(500).json({ message: "Failed to disconnect" });
+    }
+  });
+
+  // Bank Transactions
+  app.get("/api/bank-accounts/:id/transactions", isAuthenticated, canView, async (req, res) => {
+    try {
+      const transactions = await storage.getBankTransactions(Number(req.params.id));
+      res.json(transactions);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
+  app.post("/api/bank-accounts/:id/transactions", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      const { type, amount, description, date } = req.body;
+      if (!type || !amount || !description) {
+        return res.status(400).json({ message: "Type, amount, and description are required" });
+      }
+      const transaction = await storage.createBankTransaction({
+        bankAccountId: Number(req.params.id),
+        type,
+        amount: String(amount),
+        description,
+        date: date ? new Date(date) : new Date(),
+      });
+      res.status(201).json(transaction);
+    } catch (err) {
+      console.error("Error creating bank transaction:", err);
+      res.status(500).json({ message: "Failed to create transaction" });
+    }
+  });
+
+  app.delete("/api/bank-transactions/:id", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      await storage.deleteBankTransaction(Number(req.params.id));
+      res.json({ message: "Transaction deleted" });
+    } catch (err) {
+      console.error("Error deleting bank transaction:", err);
+      res.status(500).json({ message: "Failed to delete transaction" });
+    }
+  });
+
   // Admin: Clear all data (payments, expenses, distributions, stores, shareholders)
   app.delete("/api/admin/clear-data", isAuthenticated, isAdmin, async (req, res) => {
     try {

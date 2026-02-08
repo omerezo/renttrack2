@@ -34,6 +34,8 @@ Preferred communication style: Simple, everyday language.
   - `expenses` - Operational expense tracking with allocation status
   - `shareholders` - Ownership stake percentages
   - `distributions` - Profit distribution records per period
+  - `bank_accounts` - Bank account tracking with optional connection to main system or wallets
+  - `bank_transactions` - Manual deposits/withdrawals recorded per bank account
   - `users` and `sessions` - Authentication (managed by Replit Auth)
 
 ### Authentication & Authorization

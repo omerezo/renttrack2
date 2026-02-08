@@ -14,6 +14,7 @@ import {
   Menu,
   X,
   BookOpen,
+  Landmark,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
     { icon: Wallet, label: t("wallets"), href: "/expenses", roles: ["owner", "admin"] },
     { icon: BookOpen, label: t("ledger"), href: "/ledger", roles: ["viewer", "owner", "admin"] },
     { icon: PieChart, label: t("distribution"), href: "/distribution", roles: ["owner", "admin"] },
+    { icon: Landmark, label: t("bank_accounts"), href: "/bank-accounts", roles: ["owner", "admin"] },
     { icon: Users, label: t("user_management"), href: "/users", roles: ["admin"] },
     { icon: Settings, label: t("settings"), href: "/settings", roles: ["collector", "viewer", "owner", "admin"] },
   ];

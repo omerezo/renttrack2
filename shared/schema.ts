@@ -74,6 +74,25 @@ export const distributions = pgTable("distributions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const bankAccounts = pgTable("bank_accounts", {
+  id: serial("id").primaryKey(),
+  bankName: text("bank_name").notNull(),
+  accountNumber: text("account_number").notNull(),
+  notes: text("notes"),
+  connectedSource: text("connected_source").unique(), // null | "main" | wallet name (e.g. "رعاية الوقف")
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const bankTransactions = pgTable("bank_transactions", {
+  id: serial("id").primaryKey(),
+  bankAccountId: integer("bank_account_id").notNull().references(() => bankAccounts.id, { onDelete: "cascade" }),
+  type: text("type").notNull(), // 'deposit' | 'withdrawal'
+  amount: numeric("amount").notNull(),
+  description: text("description").notNull(),
+  date: timestamp("date").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === RELATIONS ===
 export const storesRelations = relations(stores, ({ many }) => ({
   payments: many(payments),
@@ -86,12 +105,25 @@ export const paymentsRelations = relations(payments, ({ one }) => ({
   }),
 }));
 
+export const bankAccountsRelations = relations(bankAccounts, ({ many }) => ({
+  transactions: many(bankTransactions),
+}));
+
+export const bankTransactionsRelations = relations(bankTransactions, ({ one }) => ({
+  bankAccount: one(bankAccounts, {
+    fields: [bankTransactions.bankAccountId],
+    references: [bankAccounts.id],
+  }),
+}));
+
 // === BASE SCHEMAS ===
 export const insertStoreSchema = createInsertSchema(stores).omit({ id: true, createdAt: true });
 export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true, createdAt: true });
 export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true, createdAt: true });
 export const insertShareholderSchema = createInsertSchema(shareholders).omit({ id: true, createdAt: true });
 export const insertDistributionSchema = createInsertSchema(distributions).omit({ id: true, createdAt: true });
+export const insertBankAccountSchema = createInsertSchema(bankAccounts).omit({ id: true, createdAt: true });
+export const insertBankTransactionSchema = createInsertSchema(bankTransactions).omit({ id: true, createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
@@ -120,6 +152,14 @@ export type InsertShareholder = z.infer<typeof insertShareholderSchema>;
 // Distributions
 export type Distribution = typeof distributions.$inferSelect;
 export type InsertDistribution = z.infer<typeof insertDistributionSchema>;
+
+// Bank Accounts
+export type BankAccount = typeof bankAccounts.$inferSelect;
+export type InsertBankAccount = z.infer<typeof insertBankAccountSchema>;
+
+// Bank Transactions
+export type BankTransaction = typeof bankTransactions.$inferSelect;
+export type InsertBankTransaction = z.infer<typeof insertBankTransactionSchema>;
 
 // Dashboard Stats
 export interface DashboardStats {

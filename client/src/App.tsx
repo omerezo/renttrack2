@@ -16,6 +16,7 @@ import Distributions from "@/pages/Distributions";
 import Ledger from "@/pages/Ledger";
 import UserManagement from "@/pages/UserManagement";
 import Settings from "@/pages/Settings";
+import BankAccounts from "@/pages/BankAccounts";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
@@ -92,6 +93,9 @@ function Router() {
       </Route>
       <Route path="/users">
         <ProtectedRoute><UserManagement /></ProtectedRoute>
+      </Route>
+      <Route path="/bank-accounts">
+        <ProtectedRoute><BankAccounts /></ProtectedRoute>
       </Route>
       <Route path="/settings">
         <ProtectedRoute><Settings /></ProtectedRoute>
