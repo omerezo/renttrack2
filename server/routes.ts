@@ -170,6 +170,64 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/recalculate-distributions", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { month, year } = req.body;
+      if (!month || !year) return res.status(400).json({ message: "month and year required" });
+
+      const allPayments = await storage.getPayments({ year: Number(year) });
+      const monthPayments = allPayments.filter(p => p.month === month && p.year === Number(year));
+      const totalCollected = monthPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+
+      const waqfWallets = [
+        { name: "رعاية الوقف", percentage: 5 },
+        { name: "وقف مسجد الأبيض", percentage: 14.8259375 },
+        { name: "وقف المسجد الإسلامي", percentage: 19.76791667 }
+      ];
+
+      const results: any[] = [];
+      for (const wallet of waqfWallets) {
+        const correctAmount = (totalCollected * (wallet.percentage / 100)).toFixed(2);
+
+        const [existingExpense] = await db
+          .select()
+          .from(expenses)
+          .where(
+            and(
+              eq(expenses.walletType, wallet.name),
+              eq(expenses.month, month),
+              eq(expenses.year, Number(year)),
+              sql`${expenses.description} LIKE 'distribution_for%'`
+            )
+          );
+
+        if (existingExpense) {
+          await db
+            .update(expenses)
+            .set({ amount: correctAmount })
+            .where(eq(expenses.id, existingExpense.id));
+          results.push({ wallet: wallet.name, oldAmount: existingExpense.amount, newAmount: correctAmount, action: "updated" });
+        } else {
+          await db.insert(expenses).values({
+            userId: "system",
+            amount: correctAmount,
+            description: `distribution_for ${wallet.name} for ${month} ${year}`,
+            status: "allocated",
+            walletType: wallet.name,
+            month,
+            year: Number(year),
+            date: new Date()
+          } as any);
+          results.push({ wallet: wallet.name, newAmount: correctAmount, action: "created" });
+        }
+      }
+
+      res.json({ totalCollected, results });
+    } catch (err) {
+      res.status(500).json({ message: "Failed to recalculate distributions" });
+    }
+  });
+
   // Shareholders (owner/admin can manage)
   app.get(api.shareholders.list.path, isAuthenticated, canView, async (req, res) => {
     const shareholders = await storage.getShareholders();
