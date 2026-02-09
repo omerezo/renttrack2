@@ -7,7 +7,7 @@ import { registerObjectStorageRoutes } from "./replit_integrations/object_storag
 import { z } from "zod";
 import { db } from "./db";
 import { eq, sql, and, desc } from "drizzle-orm";
-import { stores, payments } from "@shared/schema";
+import { stores, payments, expenses } from "@shared/schema";
 import { generateMonthlyReportPDF, generateAnnualReportPDF, generateLedgerPDF, generateBankAccountsPDF } from "./pdfGenerator";
 
 export async function registerRoutes(
@@ -224,6 +224,7 @@ export async function registerRoutes(
 
       res.json({ totalCollected, results });
     } catch (err) {
+      console.error("Recalculate distributions error:", err);
       res.status(500).json({ message: "Failed to recalculate distributions" });
     }
   });
