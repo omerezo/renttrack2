@@ -97,20 +97,16 @@ function toEnglishNumbers(text: string): string {
 function processArabicForPDF(text: string): string {
   if (!text) return '';
   
-  // First convert any Arabic numerals to English
   text = toEnglishNumbers(text);
   
   const arabicRange = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
   if (!arabicRange.test(text)) return text;
   
-  // Split text into segments: Arabic text, numbers, and whitespace
-  // This ensures numbers like "12" don't get reversed to "21"
-  const segments = text.match(/([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0610-\u061A\uFE70-\uFEFF]+|[0-9]+[.,]?[0-9]*|[A-Za-z]+|[\s]+|[^\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0610-\u061A\uFE70-\uFEFF\s0-9A-Za-z]+)/g);
+  // Split into words by whitespace first, then reverse word order for RTL
+  // This keeps Arabic+number combinations like "شرقي1" together as one unit
+  const words = text.split(/(\s+)/);
   
-  if (!segments) return text;
-  
-  // Reverse the segment order for RTL display
-  return segments.reverse().join('');
+  return words.reverse().join('');
 }
 
 function addLogo(doc: InstanceType<typeof PDFDocument>): void {
