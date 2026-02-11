@@ -204,6 +204,7 @@ export const api = {
           expectedMonthlyRent: z.number(),
           collectionPercentage: z.number(),
           recentPayments: z.array(z.custom<typeof payments.$inferSelect>()),
+          stores: z.array(z.custom<typeof stores.$inferSelect>()),
         }),
       },
     },

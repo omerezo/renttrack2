@@ -461,6 +461,7 @@ export async function registerRoutes(
         const methods = isPaid ? Array.from(aggregation!.methods).map(m => t(m.toLowerCase().replace(/\s+/g, "_"))).join(', ') : "-";
 
         return {
+          storeId: store.storeId,
           name: store.name,
           tenantName: store.tenantName,
           expectedRent: expectedAmount,
@@ -483,6 +484,7 @@ export async function registerRoutes(
         collectionRate,
         stores: storesData,
         labels: {
+          storeId: t("store_id"),
           stores: t("stores"),
           tenant: t("tenant"),
           expectedRent: t("expected_rent"),

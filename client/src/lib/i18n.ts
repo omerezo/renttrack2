@@ -307,7 +307,8 @@ i18n
           "cross_check": "Cross Check",
           "expected_balance": "Expected Balance",
           "no_bank_accounts": "No bank accounts added yet",
-          "save_account": "Save Account"
+          "save_account": "Save Account",
+          "select_store": "Select Store"
         }
       },
       ar: {
@@ -606,7 +607,8 @@ i18n
           "cross_check": "المراجعة",
           "expected_balance": "الرصيد المتوقع",
           "no_bank_accounts": "لا توجد حسابات بنكية مضافة",
-          "save_account": "حفظ الحساب"
+          "save_account": "حفظ الحساب",
+          "select_store": "اختر المتجر"
         }
       }
     }

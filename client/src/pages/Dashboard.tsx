@@ -185,7 +185,7 @@ export default function Dashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-center">{t("store")}</TableHead>
+                      <TableHead className="text-center">{t("tenant")}</TableHead>
                       <TableHead className="text-center">{t("amount")}</TableHead>
                       <TableHead className="text-center">{t("remaining")}</TableHead>
                       <TableHead className="text-center">{t("date")}</TableHead>
@@ -205,7 +205,7 @@ export default function Dashboard() {
                         
                         return (
                           <TableRow key={payment.id}>
-                            <TableCell className="font-medium text-center font-arabic">{store?.name || `Store #${payment.storeId}`}</TableCell>
+                            <TableCell className="font-medium text-center font-arabic">{store?.tenantName || `Store #${payment.storeId}`}</TableCell>
                             <TableCell className="text-center">{paid.toLocaleString()}</TableCell>
                             <TableCell className="text-center">{remaining.toLocaleString()}</TableCell>
                             <TableCell className="text-center text-muted-foreground text-xs font-arabic">

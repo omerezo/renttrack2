@@ -16,6 +16,7 @@ interface MonthlyReportData {
   totalRemaining: number;
   collectionRate: number;
   stores: Array<{
+    storeId: string;
     name: string;
     tenantName: string;
     expectedRent: number;
@@ -25,6 +26,7 @@ interface MonthlyReportData {
     paymentMethod: string;
   }>;
   labels: {
+    storeId: string;
     stores: string;
     tenant: string;
     expectedRent: string;
@@ -91,6 +93,7 @@ function toEnglishNumbers(text: string): string {
 // Reverse word order so sentences read right-to-left when rendered
 // Keep individual word characters intact for proper ligatures
 // Convert Arabic numerals to English ones
+// IMPORTANT: Numbers must NOT have their digits reversed
 function processArabicForPDF(text: string): string {
   if (!text) return '';
   
@@ -100,10 +103,14 @@ function processArabicForPDF(text: string): string {
   const arabicRange = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
   if (!arabicRange.test(text)) return text;
   
-  // Split by spaces, reverse word order, rejoin
-  // This makes the sentence read right-to-left when PDFKit renders left-to-right
-  const words = text.split(/(\s+)/);
-  return words.reverse().join('');
+  // Split text into segments: Arabic text, numbers, and whitespace
+  // This ensures numbers like "12" don't get reversed to "21"
+  const segments = text.match(/([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0610-\u061A\uFE70-\uFEFF]+|[0-9]+[.,]?[0-9]*|[A-Za-z]+|[\s]+|[^\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0610-\u061A\uFE70-\uFEFF\s0-9A-Za-z]+)/g);
+  
+  if (!segments) return text;
+  
+  // Reverse the segment order for RTL display
+  return segments.reverse().join('');
 }
 
 function addLogo(doc: InstanceType<typeof PDFDocument>): void {
@@ -191,9 +198,10 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   doc.y = summaryY + 50;
   doc.moveDown(1);
 
-  let colWidths = [80, 80, 60, 60, 60, 50, 70];
+  let colWidths = [40, 70, 70, 55, 55, 55, 50, 60];
   const tableX = 40;
   let headers = [
+    p(data.labels.storeId),
     p(data.labels.stores),
     p(data.labels.tenant),
     p(data.labels.expectedRent),
@@ -210,18 +218,18 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
   }
 
   let y = doc.y;
-  doc.font(fontBold).fontSize(10).fillColor('#333');
+  doc.font(fontBold).fontSize(9).fillColor('#333');
   doc.rect(tableX, y - 5, pageWidth + 20, 22).fill('#f5f5f5');
   doc.fillColor('#333');
   
-  let x = tableX + 5;
+  let x = tableX + 3;
   headers.forEach((header, i) => {
     doc.text(header, x, y, { width: colWidths[i], align: 'center' });
-    x += colWidths[i] + 5;
+    x += colWidths[i] + 3;
   });
 
   y += 27;
-  doc.font(fontRegular).fontSize(9);
+  doc.font(fontRegular).fontSize(8);
 
   data.stores.forEach((store, idx) => {
     if (y > 750) {
@@ -234,8 +242,9 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
     }
     doc.fillColor('#000');
 
-    x = tableX + 5;
+    x = tableX + 3;
     let values = [
+      store.storeId,
       p(store.name),
       p(store.tenantName),
       store.expectedRent.toLocaleString(),
@@ -252,7 +261,7 @@ export function generateMonthlyReportPDF(data: MonthlyReportData): InstanceType<
 
     values.forEach((val, i) => {
       doc.text(String(val), x, y, { width: colWidths[i], align: 'center' });
-      x += colWidths[i] + 5;
+      x += colWidths[i] + 3;
     });
 
     y += 20;

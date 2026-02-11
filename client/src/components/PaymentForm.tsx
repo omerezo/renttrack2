@@ -57,7 +57,7 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
       amount: "",
       month: new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleString('en-US', { month: 'long' }),
       year: new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).getFullYear(),
-      paymentMethod: "Cash",
+      paymentMethod: "Bank Transfer",
       collectorId: user?.id || "",
       remarks: "",
     },
@@ -114,7 +114,6 @@ export function PaymentForm({ onSuccess }: { onSuccess?: () => void }) {
     <div className="space-y-4">
       <div className="space-y-2">
         <h2 className="text-lg font-semibold">{t("record_payment")}</h2>
-        <p className="text-sm text-muted-foreground">{t("dashboard_desc")}</p>
       </div>
 
       <Form {...form}>

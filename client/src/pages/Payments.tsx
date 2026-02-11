@@ -279,15 +279,16 @@ export default function Payments() {
                 <TableHead className="text-center font-bold">{t("period")}</TableHead>
                 <TableHead className="text-center font-bold">{t("paid_amount")}</TableHead>
                 <TableHead className="text-center font-bold">{t("method")}</TableHead>
+                <TableHead className="text-center font-bold">{t("remarks")}</TableHead>
                 <TableHead className="text-center font-bold">{t("receipt")}</TableHead>
                 <TableHead className="text-right font-bold">{t("actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={9} className="text-center py-8">{t("loading")}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="text-center py-8">{t("loading")}</TableCell></TableRow>
               ) : filteredPayments.length === 0 ? (
-                <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">{t("no_records")}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="text-center py-8 text-muted-foreground">{t("no_records")}</TableCell></TableRow>
               ) : filteredPayments.map((payment) => {
                 const store = stores?.find(s => s.id === payment.storeId);
                 const paymentDate = payment.createdAt ? new Date(payment.createdAt) : new Date();
@@ -300,6 +301,7 @@ export default function Payments() {
                     <TableCell className="text-center">{t(payment.month.toLowerCase())} {payment.year}</TableCell>
                     <TableCell className="text-center font-bold text-emerald-600">{Number(payment.amount).toLocaleString()}</TableCell>
                     <TableCell className="text-center">{t(payment.paymentMethod.toLowerCase().replace(/\s+/g, "_"))}</TableCell>
+                    <TableCell className="text-center text-muted-foreground text-sm">{payment.remarks || '-'}</TableCell>
                     <TableCell className="text-center">
                       {payment.receiptUrl ? (
                         <Dialog>
