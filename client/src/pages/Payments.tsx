@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Printer, Search, FileText, ExternalLink, Image as ImageIcon, Pencil, Trash2, Loader2, Download } from "lucide-react";
+import { Printer, Search, FileText, ExternalLink, Image as ImageIcon, Pencil, Trash2, Loader2, Download, UploadCloud } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import waqfLogo from "@assets/Logo_Elobied_Waqf2_1768848328353.png";
 import type { Payment } from "@shared/schema";
 import { exportToCSV, formatDateForExport } from "@/lib/exportUtils";
+import { ObjectUploader } from "@/components/ObjectUploader";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -39,6 +40,8 @@ export default function Payments() {
   const [editMonth, setEditMonth] = useState("");
   const [editYear, setEditYear] = useState("");
   const [editPaymentMethod, setEditPaymentMethod] = useState("");
+  const [editRemarks, setEditRemarks] = useState("");
+  const [editReceiptUrl, setEditReceiptUrl] = useState<string | null>(null);
   
   const isAdmin = user?.role === "admin";
 
@@ -83,6 +86,8 @@ export default function Payments() {
     setEditMonth(payment.month);
     setEditYear(String(payment.year));
     setEditPaymentMethod(payment.paymentMethod);
+    setEditRemarks(payment.remarks || "");
+    setEditReceiptUrl(payment.receiptUrl || null);
     setEditDialogOpen(true);
   };
 
@@ -99,7 +104,9 @@ export default function Payments() {
         amount: editAmount,
         month: editMonth,
         year: Number(editYear),
-        paymentMethod: editPaymentMethod
+        paymentMethod: editPaymentMethod,
+        remarks: editRemarks || null,
+        receiptUrl: editReceiptUrl || null,
       }
     });
   };
@@ -404,6 +411,51 @@ export default function Payments() {
                     <SelectItem value="Mobile Money">{t("mobile_money")}</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>{t("receipt_image")}</Label>
+                {editReceiptUrl && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                    <ImageIcon className="h-4 w-4" />
+                    <a href={editReceiptUrl} target="_blank" rel="noopener noreferrer" className="underline">{t("current_receipt")}</a>
+                  </div>
+                )}
+                <ObjectUploader
+                  maxNumberOfFiles={1}
+                  onGetUploadParameters={async (file) => {
+                    const res = await fetch("/api/uploads/request-url", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        name: file.name,
+                        size: file.size,
+                        contentType: file.type,
+                      }),
+                    });
+                    const { uploadURL, objectPath } = await res.json();
+                    setEditReceiptUrl(objectPath);
+                    return {
+                      method: "PUT",
+                      url: uploadURL,
+                      headers: { "Content-Type": file.type },
+                    };
+                  }}
+                  buttonClassName="w-full bg-secondary text-secondary-foreground border border-border"
+                >
+                  <div className="flex items-center justify-center gap-2">
+                    <UploadCloud size={16} />
+                    {editReceiptUrl ? t("change_receipt") : t("upload_receipt")}
+                  </div>
+                </ObjectUploader>
+              </div>
+              <div className="space-y-2">
+                <Label>{t("remarks")}</Label>
+                <Input
+                  value={editRemarks}
+                  onChange={(e) => setEditRemarks(e.target.value)}
+                  placeholder={t("remarks")}
+                  data-testid="input-edit-remarks"
+                />
               </div>
             </div>
             <DialogFooter>
