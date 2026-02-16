@@ -1160,6 +1160,31 @@ export async function registerRoutes(
     }
   });
 
+  app.put("/api/bank-transactions/:id", isAuthenticated, canEdit, async (req, res) => {
+    try {
+      const { type, amount, description, date } = req.body;
+      if (type && !["deposit", "withdrawal"].includes(type)) {
+        return res.status(400).json({ message: "Invalid type. Must be 'deposit' or 'withdrawal'" });
+      }
+      if (amount !== undefined && (isNaN(Number(amount)) || Number(amount) < 0)) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+      const updateData: any = {};
+      if (type) updateData.type = type;
+      if (amount !== undefined) updateData.amount = String(amount);
+      if (description !== undefined) updateData.description = description;
+      if (date) updateData.date = new Date(date);
+      const transaction = await storage.updateBankTransaction(Number(req.params.id), updateData);
+      if (!transaction) {
+        return res.status(404).json({ message: "Transaction not found" });
+      }
+      res.json(transaction);
+    } catch (err) {
+      console.error("Error updating bank transaction:", err);
+      res.status(500).json({ message: "Failed to update transaction" });
+    }
+  });
+
   app.delete("/api/bank-transactions/:id", isAuthenticated, canEdit, async (req, res) => {
     try {
       await storage.deleteBankTransaction(Number(req.params.id));

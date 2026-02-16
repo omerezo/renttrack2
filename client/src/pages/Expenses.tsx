@@ -1,5 +1,5 @@
 import { Layout } from "@/components/Layout";
-import { useExpenses, useCreateExpense, useDeleteExpense } from "@/hooks/use-expenses";
+import { useExpenses, useCreateExpense, useUpdateExpense, useDeleteExpense } from "@/hooks/use-expenses";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,7 @@ export default function Expenses() {
 
   const [editingWallet, setEditingWallet] = useState<{ id: number; name: string } | null>(null);
   const [deletingWallet, setDeletingWallet] = useState<{ id: number; name: string } | null>(null);
+  const [editingExpense, setEditingExpense] = useState<any>(null);
 
   const createWalletMutation = useMutation({
     mutationFn: async (name: string) => {
@@ -358,6 +359,11 @@ export default function Expenses() {
                      <Button variant="ghost" size="icon" onClick={() => handlePrintTransactionReceipt(expense)} data-testid={`button-print-wallet-${expense.id}`}>
                        <Printer size={16} />
                      </Button>
+                     {!expense.description.includes("distribution_for") && (
+                       <Button variant="ghost" size="icon" onClick={() => setEditingExpense(expense)} data-testid={`button-edit-expense-${expense.id}`}>
+                         <Pencil size={16} />
+                       </Button>
+                     )}
                      {expense.walletType === "general" || !isWaqfWallet ? (
                        <DeleteExpenseButton id={expense.id} />
                      ) : (
@@ -393,6 +399,14 @@ export default function Expenses() {
             onClose={() => setEditingWallet(null)}
             onSave={(name) => updateWalletMutation.mutate({ id: editingWallet.id, name })}
             isPending={updateWalletMutation.isPending}
+            t={t}
+          />
+        )}
+
+        {editingExpense && (
+          <EditExpenseDialog
+            expense={editingExpense}
+            onClose={() => setEditingExpense(null)}
             t={t}
           />
         )}
@@ -531,6 +545,72 @@ function ExpenseForm({ onSuccess, defaultWallet, currentBalance, customWallets }
         <Button type="submit" className="w-full" disabled={isPending}>{isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {t("save_record")}</Button>
       </form>
     </Form>
+  );
+}
+
+function EditExpenseDialog({ expense, onClose, t }: { expense: any; onClose: () => void; t: (key: string) => string }) {
+  const { mutate, isPending } = useUpdateExpense();
+  const { toast } = useToast();
+  const [description, setDescription] = useState(expense.description);
+  const [amount, setAmount] = useState(String(Number(expense.amount)));
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!description.trim() || !amount) return;
+    mutate(
+      { id: expense.id, data: { description: description.trim(), amount } },
+      {
+        onSuccess: () => {
+          toast({ title: t("success"), description: t("transaction_updated") });
+          onClose();
+        },
+        onError: () => {
+          toast({ title: t("error"), description: t("update_failed"), variant: "destructive" });
+        },
+      }
+    );
+  };
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("edit_transaction")}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">{t("description")}</label>
+            <Input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="font-arabic"
+              required
+              data-testid="input-edit-expense-description"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">{t("amount")}</label>
+            <Input
+              type="number"
+              step="0.01"
+              min="0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              data-testid="input-edit-expense-amount"
+            />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" type="button" onClick={onClose} data-testid="button-cancel-edit-expense">
+              {t("cancel")}
+            </Button>
+            <Button type="submit" disabled={isPending} data-testid="button-save-edit-expense">
+              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

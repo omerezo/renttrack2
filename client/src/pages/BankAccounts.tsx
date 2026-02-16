@@ -49,6 +49,7 @@ export default function BankAccounts() {
   const [deletingAccount, setDeletingAccount] = useState<BankAccount | null>(null);
   const [connectingAccountId, setConnectingAccountId] = useState<number | null>(null);
   const [txAccountId, setTxAccountId] = useState<number | null>(null);
+  const [editingTx, setEditingTx] = useState<{ tx: BankTransaction; bankAccountId: number } | null>(null);
   const [deletingTx, setDeletingTx] = useState<{ id: number; bankAccountId: number } | null>(null);
 
   const { data: accounts = [], isLoading } = useQuery<BankAccount[]>({
@@ -193,6 +194,21 @@ export default function BankAccounts() {
     },
   });
 
+  const updateTxMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: any }) => {
+      const res = await apiRequest("PUT", `/api/bank-transactions/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      accounts.forEach((a) => {
+        queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts", a.id, "transactions"] });
+      });
+      toast({ title: t("success"), description: t("transaction_updated") });
+      setEditingTx(null);
+    },
+  });
+
   const deleteTxMutation = useMutation({
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `/api/bank-transactions/${id}`);
@@ -260,6 +276,7 @@ export default function BankAccounts() {
                 onConnect={() => setConnectingAccountId(account.id)}
                 onDisconnect={(source) => disconnectMutation.mutate({ id: account.id, source })}
                 onAddTransaction={() => setTxAccountId(account.id)}
+                onEditTransaction={(tx) => setEditingTx({ tx, bankAccountId: account.id })}
                 onDeleteTransaction={(txId) => setDeletingTx({ id: txId, bankAccountId: account.id })}
                 t={t}
               />
@@ -363,6 +380,18 @@ export default function BankAccounts() {
         />
       )}
 
+      {editingTx && (
+        <TransactionFormDialog
+          open={!!editingTx}
+          onOpenChange={() => setEditingTx(null)}
+          onSubmit={(data) => editingTx && updateTxMutation.mutate({ id: editingTx.tx.id, data })}
+          isPending={updateTxMutation.isPending}
+          t={t}
+          defaultValues={editingTx.tx}
+          isEdit
+        />
+      )}
+
       <Dialog open={!!deletingTx} onOpenChange={() => setDeletingTx(null)}>
         <DialogContent>
           <DialogHeader>
@@ -400,6 +429,7 @@ function BankAccountCard({
   onConnect,
   onDisconnect,
   onAddTransaction,
+  onEditTransaction,
   onDeleteTransaction,
   t,
 }: {
@@ -414,6 +444,7 @@ function BankAccountCard({
   onConnect: () => void;
   onDisconnect: (source: string) => void;
   onAddTransaction: () => void;
+  onEditTransaction: (tx: BankTransaction) => void;
   onDeleteTransaction: (id: number) => void;
   t: (key: string) => string;
 }) {
@@ -571,6 +602,14 @@ function BankAccountCard({
                     <Button
                       size="icon"
                       variant="ghost"
+                      onClick={() => onEditTransaction(tx)}
+                      data-testid={`button-edit-tx-${tx.id}`}
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
                       onClick={() => onDeleteTransaction(tx.id)}
                       data-testid={`button-delete-tx-${tx.id}`}
                     >
@@ -664,17 +703,23 @@ function TransactionFormDialog({
   onSubmit,
   isPending,
   t,
+  defaultValues,
+  isEdit,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (data: { type: string; amount: string; description: string; date?: string }) => void;
   isPending: boolean;
   t: (key: string) => string;
+  defaultValues?: BankTransaction;
+  isEdit?: boolean;
 }) {
-  const [type, setType] = useState("deposit");
-  const [amount, setAmount] = useState("");
-  const [description, setDescription] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [type, setType] = useState(defaultValues?.type || "deposit");
+  const [amount, setAmount] = useState(defaultValues ? String(Number(defaultValues.amount)) : "");
+  const [description, setDescription] = useState(defaultValues?.description || "");
+  const [date, setDate] = useState(
+    defaultValues?.date ? new Date(defaultValues.date).toISOString().split("T")[0] : new Date().toISOString().split("T")[0]
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -686,7 +731,7 @@ function TransactionFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("add_transaction")}</DialogTitle>
+          <DialogTitle>{isEdit ? t("edit_transaction") : t("add_transaction")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

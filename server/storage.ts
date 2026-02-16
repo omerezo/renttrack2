@@ -82,6 +82,7 @@ export interface IStorage {
   // Bank Transactions
   getBankTransactions(bankAccountId: number): Promise<BankTransaction[]>;
   createBankTransaction(transaction: InsertBankTransaction): Promise<BankTransaction>;
+  updateBankTransaction(id: number, data: Partial<InsertBankTransaction>): Promise<BankTransaction>;
   deleteBankTransaction(id: number): Promise<void>;
 
   // Stats
@@ -420,6 +421,11 @@ export class DatabaseStorage implements IStorage {
   async createBankTransaction(insertTransaction: InsertBankTransaction): Promise<BankTransaction> {
     const [transaction] = await db.insert(bankTransactions).values(insertTransaction).returning();
     return transaction;
+  }
+
+  async updateBankTransaction(id: number, data: Partial<InsertBankTransaction>): Promise<BankTransaction> {
+    const [updated] = await db.update(bankTransactions).set(data).where(eq(bankTransactions.id, id)).returning();
+    return updated;
   }
 
   async deleteBankTransaction(id: number): Promise<void> {
