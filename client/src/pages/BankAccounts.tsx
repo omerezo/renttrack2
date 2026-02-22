@@ -509,27 +509,39 @@ function BankAccountCard({
               {t("not_connected")}
             </span>
           ) : (
-            <div className="space-y-2">
-              {connections.map((conn) => (
-                <div key={conn.id} className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-md bg-background/50">
-                  <div className="flex items-center gap-2">
-                    <Badge data-testid={`badge-connection-${account.id}-${conn.source}`}>
-                      {getSourceLabel(conn.source)}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      {t("balance")}: {getSourceBalance(conn.source).toLocaleString()}
-                    </span>
-                  </div>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => onDisconnect(conn.source)}
-                    data-testid={`button-disconnect-${account.id}-${conn.source}`}
-                  >
-                    <X className="h-3 w-3 text-destructive" />
-                  </Button>
-                </div>
-              ))}
+            <div className="overflow-x-auto -mx-1">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border/50">
+                    <th className="text-start px-2 py-1.5 text-xs font-medium text-muted-foreground">{t("source")}</th>
+                    <th className="text-end px-2 py-1.5 text-xs font-medium text-muted-foreground">{t("balance")}</th>
+                    <th className="w-10 px-1 py-1.5"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {connections.map((conn) => (
+                    <tr key={conn.id} className="border-b border-border/30 last:border-0">
+                      <td className="px-2 py-1.5 font-medium font-arabic truncate max-w-[200px]" data-testid={`badge-connection-${account.id}-${conn.source}`}>
+                        {getSourceLabel(conn.source)}
+                      </td>
+                      <td className="px-2 py-1.5 text-end tabular-nums text-muted-foreground">
+                        {getSourceBalance(conn.source).toLocaleString()}
+                      </td>
+                      <td className="px-1 py-1.5 text-center">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-6 w-6"
+                          onClick={() => onDisconnect(conn.source)}
+                          data-testid={`button-disconnect-${account.id}-${conn.source}`}
+                        >
+                          <X className="h-3 w-3 text-destructive" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

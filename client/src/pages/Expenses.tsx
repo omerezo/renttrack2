@@ -10,6 +10,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertExpenseSchema, type InsertExpense } from "@shared/schema";
 import { Loader2, Plus, Trash2, Wallet, Printer, Pencil } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
@@ -251,53 +258,53 @@ export default function Expenses() {
   return (
     <Layout>
       <div className="space-y-8">
-        <div className="flex justify-between items-center">
-          <div>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-3xl font-bold font-display text-foreground">{t("wallets")}</h1>
-            <div className="flex flex-wrap gap-2 mt-4">
-              {wallets.map(w => (
-                <div key={w.id} className="flex items-center gap-0.5">
-                  <Button 
-                    variant={selectedWallet === w.id ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setSelectedWallet(w.id)}
-                    className="font-arabic"
-                    data-testid={`button-wallet-${w.id}`}
-                  >
-                    {w.name}
-                  </Button>
-                  {w.isCustom && w.dbId && (
-                    <>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={(e) => { e.stopPropagation(); setEditingWallet({ id: w.dbId!, name: w.name }); }}
-                        data-testid={`button-edit-wallet-${w.dbId}`}
-                      >
-                        <Pencil className="h-3 w-3" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={(e) => { e.stopPropagation(); setDeletingWallet({ id: w.dbId!, name: w.name }); }}
-                        data-testid={`button-delete-wallet-${w.dbId}`}
-                      >
-                        <Trash2 className="h-3 w-3 text-destructive" />
-                      </Button>
-                    </>
-                  )}
-                </div>
-              ))}
-              {isLoadingWallets && <Loader2 className="h-4 w-4 animate-spin" data-testid="loader-wallets" />}
-              <Button variant="ghost" size="sm" onClick={() => setIsWalletOpen(true)} className="border-dashed border-2" data-testid="button-add-wallet"><Plus className="h-4 w-4 mr-1" /> {t("add_wallet")}</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={handlePrintStatement} data-testid="button-print-statement"><Printer className="h-4 w-4" /> {t("print_statement")}</Button>
+              <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+                <DialogTrigger asChild><Button data-testid="button-add-record"><Plus className="h-4 w-4" /> {t("add_record")}</Button></DialogTrigger>
+                <DialogContent><ExpenseForm onSuccess={() => setIsAddOpen(false)} defaultWallet={selectedWallet} currentBalance={balance} customWallets={Array.isArray(customWallets) ? customWallets : []} /></DialogContent>
+              </Dialog>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="lg" onClick={handlePrintStatement} data-testid="button-print-statement"><Printer className="mr-2 h-4 w-4" /> {t("print_statement")}</Button>
-            <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-              <DialogTrigger asChild><Button size="lg" data-testid="button-add-record"><Plus className="mr-2 h-4 w-4" /> {t("add_record")}</Button></DialogTrigger>
-              <DialogContent><ExpenseForm onSuccess={() => setIsAddOpen(false)} defaultWallet={selectedWallet} currentBalance={balance} customWallets={Array.isArray(customWallets) ? customWallets : []} /></DialogContent>
-            </Dialog>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={selectedWallet} onValueChange={setSelectedWallet} data-testid="select-wallet">
+              <SelectTrigger className="w-full sm:w-[280px] font-arabic" data-testid="select-wallet-trigger">
+                <SelectValue placeholder={t("select_wallet")} />
+              </SelectTrigger>
+              <SelectContent>
+                {wallets.map(w => (
+                  <SelectItem key={w.id} value={w.id} className="font-arabic" data-testid={`select-wallet-${w.id}`}>
+                    {w.name}{w.percentage !== undefined ? ` (${w.percentage}%)` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {isLoadingWallets && <Loader2 className="h-4 w-4 animate-spin" data-testid="loader-wallets" />}
+            {currentWallet?.isCustom && currentWallet?.dbId && (
+              <>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={() => setEditingWallet({ id: currentWallet.dbId!, name: currentWallet.name })}
+                  data-testid={`button-edit-wallet-${currentWallet.dbId}`}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={() => setDeletingWallet({ id: currentWallet.dbId!, name: currentWallet.name })}
+                  data-testid={`button-delete-wallet-${currentWallet.dbId}`}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setIsWalletOpen(true)} className="border-dashed border-2" data-testid="button-add-wallet"><Plus className="h-4 w-4" /> {t("add_wallet")}</Button>
           </div>
         </div>
 
