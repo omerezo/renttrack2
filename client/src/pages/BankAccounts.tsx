@@ -36,6 +36,8 @@ import {
   Loader2,
   X,
   FileDown,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import type { BankAccount, BankAccountConnection, BankTransaction } from "@shared/schema";
 
@@ -448,6 +450,8 @@ function BankAccountCard({
   onDeleteTransaction: (id: number) => void;
   t: (key: string) => string;
 }) {
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+
   const { data: transactions = [] } = useQuery<BankTransaction[]>({
     queryKey: ["/api/bank-accounts", account.id, "transactions"],
     queryFn: async () => {
@@ -494,54 +498,66 @@ function BankAccountCard({
         </div>
 
         <div className="mb-4 p-3 rounded-md bg-muted/50">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none"
+            onClick={() => setSourcesOpen(!sourcesOpen)}
+            data-testid={`toggle-sources-${account.id}`}
+          >
             <div className="flex items-center gap-2">
+              {sourcesOpen ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
               <Link2 className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium">{t("connected_sources")}:</span>
+              <span className="text-sm font-medium">{t("connected_sources")}</span>
+              {connections.length > 0 && (
+                <Badge variant="secondary" className="text-xs">{connections.length}</Badge>
+              )}
             </div>
-            <Button size="sm" variant="outline" onClick={onConnect} data-testid={`button-connect-${account.id}`}>
+            <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); onConnect(); }} data-testid={`button-connect-${account.id}`}>
               <Plus className="h-3 w-3" />
               {t("add_source")}
             </Button>
           </div>
-          {connections.length === 0 ? (
-            <span className="text-sm text-muted-foreground" data-testid={`text-not-connected-${account.id}`}>
-              {t("not_connected")}
-            </span>
-          ) : (
-            <div className="overflow-x-auto -mx-1">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border/50">
-                    <th className="text-start px-2 py-1.5 text-xs font-medium text-muted-foreground">{t("source")}</th>
-                    <th className="text-end px-2 py-1.5 text-xs font-medium text-muted-foreground">{t("balance")}</th>
-                    <th className="w-10 px-1 py-1.5"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {connections.map((conn) => (
-                    <tr key={conn.id} className="border-b border-border/30 last:border-0">
-                      <td className="px-2 py-1.5 font-medium font-arabic truncate max-w-[200px]" data-testid={`badge-connection-${account.id}-${conn.source}`}>
-                        {getSourceLabel(conn.source)}
-                      </td>
-                      <td className="px-2 py-1.5 text-end tabular-nums text-muted-foreground">
-                        {getSourceBalance(conn.source).toLocaleString()}
-                      </td>
-                      <td className="px-1 py-1.5 text-center">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-6 w-6"
-                          onClick={() => onDisconnect(conn.source)}
-                          data-testid={`button-disconnect-${account.id}-${conn.source}`}
-                        >
-                          <X className="h-3 w-3 text-destructive" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {sourcesOpen && (
+            <div className="mt-2">
+              {connections.length === 0 ? (
+                <span className="text-sm text-muted-foreground" data-testid={`text-not-connected-${account.id}`}>
+                  {t("not_connected")}
+                </span>
+              ) : (
+                <div className="overflow-x-auto -mx-1">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border/50">
+                        <th className="text-start px-2 py-1.5 text-xs font-medium text-muted-foreground">{t("source")}</th>
+                        <th className="text-end px-2 py-1.5 text-xs font-medium text-muted-foreground">{t("balance")}</th>
+                        <th className="w-10 px-1 py-1.5"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {connections.map((conn) => (
+                        <tr key={conn.id} className="border-b border-border/30 last:border-0">
+                          <td className="px-2 py-1.5 font-medium font-arabic truncate max-w-[200px]" data-testid={`badge-connection-${account.id}-${conn.source}`}>
+                            {getSourceLabel(conn.source)}
+                          </td>
+                          <td className="px-2 py-1.5 text-end tabular-nums text-muted-foreground">
+                            {getSourceBalance(conn.source).toLocaleString()}
+                          </td>
+                          <td className="px-1 py-1.5 text-center">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-6 w-6"
+                              onClick={() => onDisconnect(conn.source)}
+                              data-testid={`button-disconnect-${account.id}-${conn.source}`}
+                            >
+                              <X className="h-3 w-3 text-destructive" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>
