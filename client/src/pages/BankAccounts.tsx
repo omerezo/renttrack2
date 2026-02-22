@@ -451,6 +451,7 @@ function BankAccountCard({
   t: (key: string) => string;
 }) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [txOpen, setTxOpen] = useState(false);
 
   const { data: transactions = [] } = useQuery<BankTransaction[]>({
     queryKey: ["/api/bank-accounts", account.id, "transactions"],
@@ -590,14 +591,24 @@ function BankAccountCard({
         </div>
 
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h4 className="font-medium text-sm">{t("manual_transactions")}</h4>
-            <Button size="sm" variant="outline" onClick={onAddTransaction} data-testid={`button-add-tx-${account.id}`}>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 mb-3 cursor-pointer select-none"
+            onClick={() => setTxOpen(!txOpen)}
+            data-testid={`toggle-tx-${account.id}`}
+          >
+            <div className="flex items-center gap-2">
+              {txOpen ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+              <h4 className="font-medium text-sm">{t("manual_transactions")}</h4>
+              {transactions.length > 0 && (
+                <Badge variant="secondary" className="text-xs">{transactions.length}</Badge>
+              )}
+            </div>
+            <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); onAddTransaction(); }} data-testid={`button-add-tx-${account.id}`}>
               <Plus className="h-3 w-3" />
               {t("add_transaction")}
             </Button>
           </div>
-          {transactions.length === 0 ? (
+          {txOpen && (transactions.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">{t("no_records")}</p>
           ) : (
             <div className="space-y-2 max-h-60 overflow-y-auto">
@@ -647,7 +658,7 @@ function BankAccountCard({
                 </div>
               ))}
             </div>
-          )}
+          ))}
         </div>
       </div>
     </Card>
