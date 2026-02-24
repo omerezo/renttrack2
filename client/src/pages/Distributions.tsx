@@ -338,12 +338,12 @@ export default function Distributions() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {STAKEHOLDERS_CONFIG.map((s, idx) => (
-                <div key={idx} className="flex justify-between items-center p-3 rounded-lg border border-border/50 bg-muted/30">
-                  <div className="flex flex-col">
+                <div key={idx} className="flex justify-between items-center p-3 rounded-lg border border-border/50 bg-muted/30" dir={i18n.language === 'ar' ? 'rtl' : 'ltr'}>
+                  <div className="flex flex-col text-start">
                     <span className="font-arabic font-medium text-sm">{s.name}</span>
                     <span className="text-[10px] text-muted-foreground">{s.percentage.toFixed(2)}%</span>
                   </div>
-                  <span className="font-bold text-sm">{(totalToDistribute * (s.percentage/100)).toLocaleString()}</span>
+                  <span className="font-bold text-sm text-end">{(totalToDistribute * (s.percentage/100)).toLocaleString()}</span>
                 </div>
               ))}
             </div>
@@ -420,12 +420,12 @@ export default function Distributions() {
                    </div>
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                      {calcResults.map((s, idx) => (
-                       <div key={idx} className="flex justify-between items-center p-3 rounded-lg border border-border/50 bg-muted/30">
-                         <div className="flex flex-col">
+                       <div key={idx} className="flex justify-between items-center p-3 rounded-lg border border-border/50 bg-muted/30" dir={i18n.language === 'ar' ? 'rtl' : 'ltr'}>
+                         <div className="flex flex-col text-start">
                            <span className="font-arabic font-medium text-sm">{s.name}</span>
                            <span className="text-[10px] text-muted-foreground">{s.percentage.toFixed(2)}%</span>
                          </div>
-                         <span className="font-bold text-sm">{s.amount.toLocaleString()}</span>
+                         <span className="font-bold text-sm text-end">{s.amount.toLocaleString()}</span>
                        </div>
                      ))}
                    </div>
